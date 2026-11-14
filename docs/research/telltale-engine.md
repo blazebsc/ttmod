@@ -128,6 +128,46 @@ Pipeline research in chronological order (all frozen, dead ends kept):
 `runtime/lua-pipeline.md` (M6 hunter diary) → the shipped Mods menu
 (`../runtime/in-game-mod-menu.md`).
 
+## The Boot resource chain (2026-10/11, skip-intro mod)
+
+`bootTitle.lua` (the press-anywhere intro driver) exists in **six** archives,
+and the engine takes the highest-priority copy. Priority order (from the
+resdescs' `logicalDestination`/`priority`): episode patch sets
+`MCSM_pc_PC_103/104/105/D102_Boot_compressed.ttarch2` (resdescs
+`_resdesc_50_PC_*_Boot_01.lua`) > base patch set
+`MCSM_pc_PC_P_Boot_compressed.ttarch2` (`_resdesc_50_PC_P_Boot_03.lua`,
+priority 550) > `MCSM_pc_Boot_data.ttarch2` (priority 10). Overriding only
+Boot_data does nothing — every attempt "didn't take" until all five
+higher-priority copies were handled. Discovery via `TTMOD_FILELOG_N`
+env (logs every hooked CreateFileW, hit or miss) after Wine minidump
+forensics (see `../runtime/in-game-mod-menu.md` bug history).
+
+Patch recipe (what `mods/skip-title` ships):
+1. Decrypt the target script: container = ZCTT (TTCZ) — u32 magic,
+   u32 window (0x10000), u32 numPages, then (numPages+1) u64 **absolute**
+   file offsets (element 0 = payload start; TTK's writer wrongly writes 0,
+   which crashes the engine), then raw-deflate chunks. Inner = TTA4:
+   u32 version, u32 name-stream **byte** length (page-aligned, NOT a page
+   count — same class of bug), u32 entry count, 28-byte rows
+   (crc64, abs offset, size, preload, namePage, nameOff), padded name
+   pages, entry data. Script chunks are `\x1bLEn` (compiled) with
+   modified-Blowfish ECB over `(len-4) & ~7` bytes + raw remainder
+   (55-byte key at exe VA 0xc3ea70 — see in-game-mod-menu.md).
+2. Patch the bytecode with `tools/lua52_edit.py` (proven round-trip:
+   parse → serialize byte-identical). Working patch on
+   `bootTitle.lua`'s `Startup` proto: insert
+   `SceneHide('ui_boot', true)` + `JMP` to the game's own quick-boot
+   path (`GetResetCode()==1` branch: `UserManager_LogIn`,
+   `DLCStatus_Refresh`, `SubProject_Switch('Menu','Menu_Main.lua')`).
+3. Splice into the inner payload (grow the entry, shift later offsets),
+   re-wrap, and serve via the resource-override system
+   (`files{"archives/<name>": ...}`) — byte-verified against the raw
+   entry dumps after every step. Remove `bootTitle.lua` from the five
+   higher-priority archives so the engine falls through to the patched
+   copy.
+CONFIRMED IN-GAME 2026-11-02: black screen with the loading indicator
+~1.5s, then the main menu. No logos, no title, no press.
+
 ## Gotchas
 
 1. **A mod's plugin never loads, silently.** A `plugins/` folder with no `"plugin"` key in the manifest
@@ -170,3 +210,45 @@ None. No art, audio, or 3D were needed; the framework ships no game content.
 There was no prior field note for any Telltale game. The engine-specific facts above (two Lua states, nil
 `_G`, `Text Color` as a named-field table, the packed-exe detour timing, and the plugin-declaration trap)
 each cost a full debug cycle to find and are all invisible from static inspection.
+
+## Meta streams + full-corpus decompile (added 2026-10-21)
+
+- `.prop/.scene/.dlog/.landb` are ALL Meta-stream (class-ID-serialized) data; TelltaleToolKit ships
+  NO `metaClassDatabase` profile for *any* game, so typed decode requires the engine's own registry.
+- The registry was found statically in the Ghidra bulk decompile of the unpacked image: static
+  initializers write class descriptors into `.data` (e.g. `_DAT_00dff2a8 = "Baseclass_PropertySet";`
+  then per-property `{name, type-token, offset}` triples; 1,334 name assignments in one cluster) and
+  `FUN_00433170(size,"ClassName")` is the object-factory registry. Recovering it = the offline MCDB.
+- Full-corpus numbers (scripts/native dumps, census of 174 archives) live in the research sandbox:
+  `re/MODLOG.md` in the workspace root (game-derived, never shipped/committed).
+
+## ttarch2 container format (verified 2026-10-22, 174/174 archives)
+
+Reconstructed from the shipped data, then implemented in C++ and checked entry-for-entry against
+TelltaleToolKit's dump on **all 174 installed archives** (byte-identical). Implementation:
+`re/mcsm-cpp/` (research sandbox, not shipped).
+
+- **Container header** (little-endian): u32 magic — `TTCN` 0x5454434E (52 files), `TTCZ` 0x5454435A
+  (122 files); the bytes on disk are byte-reversed (`ZCTT`), i.e. read the u32, don't match ASCII.
+  - `TTCN`: i64 payload length, raw payload at +12.
+  - `TTCZ`: u32 window size (65536), u32 chunk count, then chunk count+1 **u64 ABSOLUTE file
+    offsets**. Chunks are **raw DEFLATE** (no zlib wrapper) and **not encrypted** in MCSM's
+    archives; a chunk whose stored size equals the window size is stored raw.
+- **The offset trap**: element 0 of the cumulative table is the *payload start* (absolute file
+  offset), not 0 — treating the table as relative offsets yields garbage that still "inflates"
+  sometimes. The engine writes absolute offsets too; relative ones crash the game at boot.
+- **Inner TTA header**: u32 version — on disk `4ATT` (= `TTA4` read as LE u32 0x54544134; the
+  ASCII marker is byte-reversed), `2ATT`/`3ATT` for TTA2/TTA3. TTA2/TTA3 carry an extra reserved
+  u32; TTA4 does not. Then u32 name-stream byte length, i32 file count, then per entry:
+  u64 name CRC, u64 offset (relative to files_offset), u32 size, u32 preload size, u16 name page
+  index, u16 name page offset (TTA2 swaps the last two for an extra u32). Names live in a
+  page stream (64 KiB pages, name at page*0x10000 + offset); resource bytes start at
+  files_offset + entry.offset.
+- **Resource-level crypto**: Lua chunks inside archives carry a 4-byte marker `\x1bLE` + `n`/`o`,
+  then a Blowfish-ECB body in 8-byte blocks (55-byte key), then an unencrypted tail. Tools
+  re-magic decrypted chunks as `\x1bLua` and write the tail to a sidecar file.
+- **Tooling caveat**: TelltaleToolKit's *current* reader reads an extra u32 compression type for
+  `TTCZ`/`TTCe` that the shipped MCSM archives do not contain — the older prebuilt DLL parses
+  these files, the current source tree does not. Don't trust upstream's newer container reader
+  for `TTCZ` without re-checking against real bytes.
+
