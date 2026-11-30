@@ -244,6 +244,9 @@ ttmod_apply_sanitizers(ttmod_framework)
   # Example plugins: staged as example-plugins/<dir>/plugin.dll.
   ttmod_add_example_plugin(hello_mcsm hello-mcsm)
   ttmod_add_example_plugin(title_mcsm title-mcsm)
+  # Runtime intro-skip: generates its payloads from the player's own archives
+  # at init (no game content in the repo). Links vendored miniz for inflate/deflate.
+  ttmod_add_example_plugin(skip_intro skip-intro OUTPUT_NAME skip-title)
   # Dear ImGui (MIT, vendored): parked diagnostics tooling, off by default.
   # Native UI is the strategy; enable explicitly for overlay experiments.
   option(TTMOD_BUILD_IMGUI "Build vendored Dear ImGui (parked diagnostics)" OFF)
@@ -275,4 +278,15 @@ ttmod_apply_sanitizers(ttmod_framework)
     target_link_options(dinput8 PRIVATE -static-libgcc -static-libstdc++ -static -Wl,--kill-at)
     target_link_options(ttmod_framework PRIVATE -static-libgcc -static-libstdc++ -static)
   endif()
+endif()
+
+if(NOT WIN32)
+  # skip-intro selftest (native, offline): runs the example plugin's core
+  # against the real game dir + known-good vectors in ../re/ (game-derived,
+  # gitignored) — needs live data, so it is a manual tool, not a ctest entry.
+  add_executable(skip_intro_selftest examples/skip-intro/plugin.cpp)
+  target_compile_definitions(skip_intro_selftest PRIVATE SKIP_INTRO_SELFTEST)
+  target_include_directories(skip_intro_selftest PRIVATE core/include)
+  target_link_libraries(skip_intro_selftest PRIVATE miniz)
+  ttmod_apply_warnings(skip_intro_selftest)
 endif()

@@ -26,12 +26,32 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.12.0**, plugin ABI **v5**, 20/20 native tests, win32 gate green,
-  **CI green** (both jobs) as of `d441c38`.
+- Version **0.13.0** (released in `../release/`), plugin ABI **v5**, native
+  tests green (40/40 as of 2026-12-01), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
   resource overrides, in-game Mods menu (list → details → config rows),
   config-driven label tinting.
-- GitHub release `v0.12.0` exists as a **draft**; not published.
+
+## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
+
+- The offline recipe (docs/research/telltale-engine.md "Boot resource
+  chain") became a **runtime** example mod, `skip.title` (output name
+  `skip-title`): at framework init a plugin thread regenerates the six
+  patched Boot archives from the player's own game files into
+  `files/archives/`, which the manifest `files{}` serves through the
+  resource-override system. No game content ships in the mod.
+- Crypto self-contained: Blowfish P/S tables + 55-byte key read from the
+  exe (P[0] signature-gated), TT v7 modified variant, verified against
+  known vectors. Bytecode patch = SceneHide + jump to the engine's
+  quick-boot path, located by exact-once instruction-pattern match; any
+  failure fails safe (payloads = copies of the originals, stock intro).
+- **In-game confirmed 2026-11-02** (~1.5s black + loading indicator →
+  main menu) and re-confirmed 2026-12-01 (all six archives patched in
+  the log, plugin rc=0).
+- Offline check: `skip_intro_selftest` (native CMake target) runs the
+  same core against the real game dir + `../re/bt_orig.{raw,dec}`
+  vectors — decrypt/encrypt PASS, six archives patched+written.
+  Game-derived inputs stay in gitignored `re/`.
 
 ## Open, with the next concrete step
 
