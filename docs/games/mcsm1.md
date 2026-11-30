@@ -16,4 +16,4 @@ Source: `Minecraft - Story Mode/MinecraftStoryMode.exe` + `archives/` in this wo
 - Cracks present in tree (`NoDVD/3DM,ALI213,CODEX`) - detection must NOT depend on crack DLLs; identify by exe bytes only.
 
 Confidence: high for arch/build/Lua-version/archive-naming. Medium: exact engine revision (no `v28`-style string found; needs PDB/symbol work).
-Next tests: ttarch2 header parse vs TelltaleToolKit; Lua decrypt via TTG-Tools externally; import-table dump for dinput8-proxy feasibility.
+Next tests: ttarch2 header parse vs TelltaleToolKit — RESOLVED 2026-10-11 (TTK extract tool, `re/extract/`); Lua decrypt — RESOLVED 2026-10-11 (55-byte key, no TTG-Tools needed), extended to the FULL corpus 2026-10-21 (`re/MODLOG.md`); import-table dump for dinput8-proxy feasibility — still open.

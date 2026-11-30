@@ -265,6 +265,20 @@ that offers the Menu_Add wrapper, via the one shared `bridge_run_chunk`
 - Disassembler (now applied for real): `python3 tools/lua52_dis.py
   <file>.dec.lua` reads them directly (RK-resolved constants; validated
   byte-exact vs stock luac 5.2.4).
+- Full corpus (2026-10-21, COMPLETE): every script archive now decrypted
+  + disassembled into the workspace `re/` sandbox (gitignored) —
+  Menu_data 70, Boot 10, Engine_Lua 38, PC_P_ELua 3, plus all 7
+  per-episode `PC_*_Menu_compressed` streams (22–34 each) = **330 chunks,
+  0 decrypt failures, 0 disasm failures**. Journal + API inventory:
+  `re/MODLOG.md`, `re/api_reads.txt` (809 global reads the game's own
+  scripts make — the real engine API superset), `re/api_writes.txt`
+  (490 script-authored globals). Two loader-relevant facts from it:
+  the per-episode streams carry *same-name* script suites that differ
+  byte-wise per episode, and the loose `_resdesc_50_PC_*_Menu_01.lua`
+  files (LEo, same 55-byte key) route them at logical destination
+  `<Menu>` priority 350 — so a Menu_data override of e.g. `Menu_Main`
+  is SHADOWED while an episode is active unless the episode stream is
+  overridden too.
 - What the scripts answered (2026-10-11, colour-picker research): the
   game's own UI scripts set NO widget colour property anywhere (colours
   are authored scene data; the closest they get is `Text String`,
