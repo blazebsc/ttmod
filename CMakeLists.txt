@@ -246,7 +246,7 @@ ttmod_apply_sanitizers(ttmod_framework)
   ttmod_add_example_plugin(title_mcsm title-mcsm)
   # Runtime intro-skip: generates its payloads from the player's own archives
   # at init (no game content in the repo). Links vendored miniz for inflate/deflate.
-  ttmod_add_example_plugin(skip_intro skip-intro OUTPUT_NAME skip-title)
+  ttmod_add_example_plugin(skip_intro skip-intro OUTPUT_NAME skip-title LINKS miniz)
   # Dear ImGui (MIT, vendored): parked diagnostics tooling, off by default.
   # Native UI is the strategy; enable explicitly for overlay experiments.
   option(TTMOD_BUILD_IMGUI "Build vendored Dear ImGui (parked diagnostics)" OFF)

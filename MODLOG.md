@@ -43,8 +43,12 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 - Crypto self-contained: Blowfish P/S tables + 55-byte key read from the
   exe (P[0] signature-gated), TT v7 modified variant, verified against
   known vectors. Bytecode patch = SceneHide + jump to the engine's
-  quick-boot path, located by exact-once instruction-pattern match; any
-  failure fails safe (payloads = copies of the originals, stock intro).
+  quick-boot path, inserted into a structurally-recognized Startup proto
+  (proto 9, >130 instructions, GETTABUP A=0 lead); any failure fails
+  safe (payloads = copies of the originals, stock intro). Hole documented
+  in the plugin header: if the plugin itself never loads, the shipped
+  "PEND" placeholders would be served — confirm `plugins: rc=0` +
+  six `patched` lines on first install.
 - **In-game confirmed 2026-11-02** (~1.5s black + loading indicator →
   main menu) and re-confirmed 2026-12-01 (all six archives patched in
   the log, plugin rc=0).

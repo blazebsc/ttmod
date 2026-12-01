@@ -4,10 +4,14 @@
 //
 // How it works: the intro is driven by `bootTitle.lua`, which the game
 // ships in SIX archives (five higher-priority "patch" sets shadow
-// MCSM_pc_Boot_data). This plugin runs at framework init - long before
-// the engine opens any archive - and writes patched copies of all six
-// into THIS mod's files/archives/ payloads, which the manifest's files{}
-// then serve through the framework's resource-override system:
+// MCSM_pc_Boot_data). This plugin runs at framework init and writes
+// patched copies of all six into THIS mod's files/archives/ payloads,
+// which the manifest's files{} then serve through the framework's
+// resource-override system. The patch thread usually finishes well before
+// the engine's first archive open (log: init rc=0 at 47ms, patches done
+// by 116ms) - but ordering is empirical, not enforced: the shipped
+// placeholders must never be served, so confirm "plugins: rc=0" and the
+// six "patched" lines in logs/ttmod.log on first install.
 //
 //   - MCSM_pc_Boot_data: `bootTitle.lua`'s Startup proto is patched
 //     in-place (4 bytes): jump straight to the game's own quick-boot path
@@ -22,9 +26,11 @@
 // before use). On ANY failure the payloads become copies of the original
 // archives and the game boots stock.
 //
-// The bytecode patch is a single 4-byte overwrite located by a 16-byte
-// instruction-pattern search that must match exactly once; anything else
-// is treated as an unsupported build and fails safe (stock behavior).
+// The bytecode patch grows bootTitle's Startup proto (+68 bytes): two
+// appended string constants, five inserted instructions at code[0], and
+// lineinfo/locvar bookkeeping. Startup is recognized structurally (proto 9,
+// >130 instructions, first instruction GETTABUP A=0); anything else is
+// treated as an unsupported build and fails safe (stock behavior).
 #include "ttmod/plugin_api.h"
 #include "miniz.h"
 #ifndef SKIP_INTRO_SELFTEST
@@ -215,6 +221,18 @@ const long kExeOffKey = 0x83d270;
 const int kKeyLen = 55;
 const unsigned char kP0Bytes[4] = {0x88, 0x6A, 0x3F, 0x24}; // standard Blowfish P0
 
+// The six archives carrying bootTitle.lua (index 0 = patched in place;
+// 1..5 = higher-priority patch sets where the entry is stripped). Used by
+// both the plugin thread and the selftest.
+const char* kBootArchives[6] = {
+    "MCSM_pc_Boot_data.ttarch2",
+    "MCSM_pc_PC_P_Boot_compressed.ttarch2",
+    "MCSM_pc_PC_103_Boot_compressed.ttarch2",
+    "MCSM_pc_PC_104_Boot_compressed.ttarch2",
+    "MCSM_pc_PC_105_Boot_compressed.ttarch2",
+    "MCSM_pc_PC_D102_Boot_compressed.ttarch2",
+};
+
 bool load_blowfish(const std::string& exepath, Blowfish& bf) {
     FILE* f = fopen((exepath + "/MinecraftStoryMode.exe").c_str(), "rb");
     if (!f) {
@@ -298,6 +316,9 @@ bool load_inner(const std::string& path, std::vector<char>& inner) {
     if (npages == 0 || npages > 4096) return false;
     size_t payload = 12 + 8ull * (npages + 1);
     if (d.size() < payload) return false;
+    // ponytail: every chunk assumed deflate; stored-raw chunks (stored
+    // size == window) would fail here - none in the six Boot archives,
+    // add the branch when a build ships one.
     u64 prev = rd64(d, 12);
     inner.clear();
     for (u32 i = 0; i < npages; ++i) {
@@ -500,7 +521,7 @@ bool patch_lua(std::vector<char>& plain) {
                 return false;
             }
         }
-        bt.const_table_end = o;
+        if (me) bt.const_table_end = o;
         u32 nproto = rd32(plain, o);
         o += 4;
         if (nproto > plain.size()) return false;
@@ -728,29 +749,22 @@ DWORD WINAPI patch_thread(LPVOID) {
     Blowfish bf;
     bool crypto_ok = load_blowfish(gamedir, bf);
 
-    const char* names[6] = {
-        "MCSM_pc_Boot_data.ttarch2",
-        "MCSM_pc_PC_P_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_103_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_104_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_105_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_D102_Boot_compressed.ttarch2",
-    };
     for (int i = 0; i < 6; ++i) {
-        std::string orig = arch + "\\" + names[i];
-        std::string pay = payload + "\\" + names[i];
+        const char* name = kBootArchives[i];
+        std::string orig = arch + "\\" + name;
+        std::string pay = payload + "\\" + name;
         std::vector<char> inner;
         bool done = false;
         if (crypto_ok && load_inner(orig, inner)) {
-            if (strcmp(names[i], "MCSM_pc_Boot_data.ttarch2") == 0)
+            if (i == 0) // Boot_data: patch bootTitle in place
                 done = patch_boottitle(inner, bf) && save_inner(pay, inner);
             else done = strip_boottitle(inner) && save_inner(pay, inner);
         }
         if (!done) {
-            say(sf("skip-intro: %s: patch failed, serving original (stock intro)", names[i]));
-            if (!fail_safe_copy(orig, pay)) say(sf("skip-intro: %s: fail-safe copy failed too", names[i]));
+            say(sf("skip-intro: %s: patch failed, serving original (stock intro)", name));
+            if (!fail_safe_copy(orig, pay)) say(sf("skip-intro: %s: fail-safe copy failed too", name));
         } else {
-            say(sf("skip-intro: %s patched", names[i]));
+            say(sf("skip-intro: %s patched", name));
         }
     }
     return 0;
@@ -834,37 +848,23 @@ static int selftest_main(int argc, char** argv) {
             bf.encipher_bytes((unsigned char*)plain.data(), bl);
             ok = std::vector<char>(plain) == std::vector<char>(cip.begin() + 4, cip.end());
             std::cout << "known-vector encrypt: " << (ok ? "PASS" : "FAIL") << "\n";
-            {
-                unsigned char zeros[8] = {0};
-                bf.encipher_bytes(zeros, 8);
-                std::cout << "enc(zeros) = ";
-                for (int k = 0; k < 8; ++k) std::cout << (zeros[k] < 16 ? "0" : "") << std::hex << (int)zeros[k];
-                std::cout << std::dec << "\n";
-            }
             if (!ok) return 1;
         }
     }
     // known-vector check: decrypt re/bt_orig.raw must equal re/bt_orig.dec body
-    const char* names[6] = {
-        "MCSM_pc_Boot_data.ttarch2",
-        "MCSM_pc_PC_P_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_103_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_104_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_105_Boot_compressed.ttarch2",
-        "MCSM_pc_PC_D102_Boot_compressed.ttarch2",
-    };
     for (int i = 0; i < 6; ++i) {
-        std::string orig = arch + "/" + names[i];
-        std::string pay = payload + "/" + names[i];
+        const char* name = kBootArchives[i];
+        std::string orig = arch + "/" + name;
+        std::string pay = payload + "/" + name;
         std::vector<char> inner;
         if (!load_inner(orig, inner)) {
-            std::cout << "load fail " << names[i] << "\n";
+            std::cout << "load fail " << name << "\n";
             return 1;
         }
         bool ok;
         if (i == 0) ok = patch_boottitle(inner, bf) && save_inner(pay, inner);
         else ok = strip_boottitle(inner) && save_inner(pay, inner);
-        std::cout << names[i] << ": " << (ok ? "patched+written" : "FAILED") << "\n";
+        std::cout << name << ": " << (ok ? "patched+written" : "FAILED") << "\n";
         if (!ok) return 1;
     }
     std::cout << "selftest done\n";
