@@ -1,10 +1,11 @@
 # MODLOG — TTMod (Minecraft: Story Mode)
 
 Working journal for the framework. Durable engine findings live in
-[`docs/research/telltale-engine.md`](docs/research/telltale-engine.md) (which is
-also a field note in the
+[`docs/research/telltale-engine.md`](docs/research/telltale-engine.md) (drafted
+2026-12-01 as a field note for the
 [universal-modder](https://github.com/rehan-remade/universal-modder) knowledge
-base — there was no Telltale entry, we are the first). This file holds the
+base — local in `../universal-modder/knowledge/games/minecraft-story-mode/`,
+PR not yet opened). This file holds the
 **live state and next steps**, not a second copy of the findings.
 
 ## Where things are
