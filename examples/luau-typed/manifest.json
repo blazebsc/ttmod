@@ -1,0 +1,14 @@
+{
+    "id": "luau.typed",
+    "name": "Typed Luau",
+    "version": "1.0.0",
+    "description": "Luau gradual typing, string interpolation, compound assignment, and ttmod.config reads.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["luau"],
+    "config": [
+        {"key": "greeting", "type": "string", "label": "Greeting", "default": "hello"},
+        {"key": "mode", "type": "enum", "label": "Mode", "default": "cozy", "options": ["cozy", "wild"]}
+    ],
+    "entrypoints": {"luau": "main.luau"}
+}

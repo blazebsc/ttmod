@@ -1,0 +1,10 @@
+{
+    "id": "chunk.ticker",
+    "name": "Chunk Ticker",
+    "version": "1.0.0",
+    "description": "Native plugin thread queues a Lua chunk into the game every few seconds (queue_ui_chunk, thread-safe).",
+    "api": 5,
+    "games": ["minecraft-story-mode:s1"],
+    "plugin": "plugins/chunk-ticker.dll",
+    "arch": "x86"
+}

@@ -1,0 +1,10 @@
+{
+    "id": "telltale.watch",
+    "name": "Telltale Watch",
+    "version": "1.0.0",
+    "description": "game.lua proof: idempotent per-state arming plus a polling thread that reports when Menu_Main appears.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["telltale-lua"],
+    "entrypoints": {"telltale-lua": "game.lua"}
+}

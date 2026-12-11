@@ -61,16 +61,35 @@ cp "$T/build-win32/example-plugins/skip-intro/skip-title.dll" \
 disable_by_default "/tmp/opencode/rel_skip-intro/manifest.json"
 "$T/build/ttmod" package create /tmp/opencode/rel_skip-intro "$R/examples/skip-intro.zip" || exit 1
 "$T/build/ttmod" package validate "$R/examples/skip-intro.zip" || exit 1
-# Script mods (PR 30/32 - no DLL, just manifest + Lua; package the same way).
-for ex in hello-lua hello-telltale; do
+# Script mods (no DLL, just manifest + script; package the same way).
+for ex in hello-lua hello-telltale counter-lua config-showcase luau-typed telltale-watch; do
   rm -rf "/tmp/opencode/rel_$ex"
   mkdir -p "/tmp/opencode/rel_$ex"
   cp "$T/examples/$ex/manifest.json" "/tmp/opencode/rel_$ex/"
-  cp "$T/examples/$ex"/*.lua "/tmp/opencode/rel_$ex/"
+  cp "$T/examples/$ex"/*.*lua "/tmp/opencode/rel_$ex/"
   disable_by_default "/tmp/opencode/rel_$ex/manifest.json"
   "$T/build/ttmod" package create "/tmp/opencode/rel_$ex" "$R/examples/$ex.zip" || exit 1
   "$T/build/ttmod" package validate "$R/examples/$ex.zip" || exit 1
 done
+# mixed-demo: native plugin + Lua entrypoint (manifest declares the DLL path)
+rm -rf /tmp/opencode/rel_mixed-demo
+mkdir -p /tmp/opencode/rel_mixed-demo/plugins
+cp "$T/examples/mixed-demo/manifest.json" /tmp/opencode/rel_mixed-demo/
+cp "$T/examples/mixed-demo/main.lua" /tmp/opencode/rel_mixed-demo/
+cp "$T/build-win32/example-plugins/mixed-demo/mixed-demo.dll" \
+   /tmp/opencode/rel_mixed-demo/plugins/
+disable_by_default "/tmp/opencode/rel_mixed-demo/manifest.json"
+"$T/build/ttmod" package create /tmp/opencode/rel_mixed-demo "$R/examples/mixed-demo.zip" || exit 1
+"$T/build/ttmod" package validate "$R/examples/mixed-demo.zip" || exit 1
+# chunk-ticker: native plugin only (queue_ui_chunk thread demo)
+rm -rf /tmp/opencode/rel_chunk-ticker
+mkdir -p /tmp/opencode/rel_chunk-ticker/plugins
+cp "$T/examples/chunk-ticker/manifest.json" /tmp/opencode/rel_chunk-ticker/
+cp "$T/build-win32/example-plugins/chunk-ticker/chunk-ticker.dll" \
+   /tmp/opencode/rel_chunk-ticker/plugins/
+disable_by_default "/tmp/opencode/rel_chunk-ticker/manifest.json"
+"$T/build/ttmod" package create /tmp/opencode/rel_chunk-ticker "$R/examples/chunk-ticker.zip" || exit 1
+"$T/build/ttmod" package validate "$R/examples/chunk-ticker.zip" || exit 1
 # Resource-mod template (manifest + instructions; user adds payload files)
 mkdir -p "$R/examples/resource-template/files"
 cp "$T/tests/fixtures/german108-override/manifest.json" "$R/examples/resource-template/manifest.json"

@@ -247,6 +247,10 @@ ttmod_apply_sanitizers(ttmod_framework)
   # Runtime intro-skip: generates its payloads from the player's own archives
   # at init (no game content in the repo). Links vendored miniz for inflate/deflate.
   ttmod_add_example_plugin(skip_intro skip-intro OUTPUT_NAME skip-title LINKS miniz)
+  # Capability probes (2026-12): mixed-demo (register_api from Lua),
+  # chunk-ticker (queue_ui_chunk from a plugin thread).
+  ttmod_add_example_plugin(mixed_demo mixed-demo OUTPUT_NAME mixed-demo)
+  ttmod_add_example_plugin(chunk_ticker chunk-ticker OUTPUT_NAME chunk-ticker)
   # Dear ImGui (MIT, vendored): parked diagnostics tooling, off by default.
   # Native UI is the strategy; enable explicitly for overlay experiments.
   option(TTMOD_BUILD_IMGUI "Build vendored Dear ImGui (parked diagnostics)" OFF)
