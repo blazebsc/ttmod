@@ -12,6 +12,22 @@ echo "TTMod release $VER -> $R"
 rm -rf "$R"
 mkdir -p "$R/examples"
 cp "$T/build-win32/dinput8.dll" "$T/build-win32/ttmod_framework.dll" "$R/" || exit 1
+# Example mods ship DISABLED by default (enabled:false in the packaged
+# manifest copy only; repo sources stay enabled): dropping every example
+# zip into mods/ must not activate hello/title/theme mods unsolicited.
+# Users flip them on in the in-game Mods menu (config/mods.json wins).
+disable_by_default() {
+  python3 - "$1" <<'PYEOF'
+import json, sys
+p = sys.argv[1]
+with open(p) as f:
+    d = json.load(f)
+d["enabled"] = False
+with open(p, "w") as f:
+    json.dump(d, f, indent=4)
+    f.write("\n")
+PYEOF
+}
 # Example plugins (code only, no game content). The DLL lands at the path the
 # manifest declares in "plugin" - an undeclared DLL is silently NOT loaded.
 for ex in hello-mcsm title-mcsm event-log; do
@@ -19,6 +35,7 @@ for ex in hello-mcsm title-mcsm event-log; do
   mkdir -p "/tmp/opencode/rel_$ex"
   cp "$T/examples/$ex/manifest.json" "/tmp/opencode/rel_$ex/"
   cp "$T/build-win32/example-plugins/$ex/plugin.dll" "/tmp/opencode/rel_$ex/plugin.dll"
+  disable_by_default "/tmp/opencode/rel_$ex/manifest.json"
   "$T/build/ttmod" package create "/tmp/opencode/rel_$ex" "$R/examples/$ex.zip" || exit 1
   "$T/build/ttmod" package validate "$R/examples/$ex.zip" || exit 1
 done
@@ -28,6 +45,7 @@ mkdir -p /tmp/opencode/rel_menu-theme/plugins
 cp "$T/examples/menu-theme/manifest.json" /tmp/opencode/rel_menu-theme/
 cp "$T/build-win32/example-plugins/menu-theme/menu-theme.dll" \
    /tmp/opencode/rel_menu-theme/plugins/
+disable_by_default "/tmp/opencode/rel_menu-theme/manifest.json"
 "$T/build/ttmod" package create /tmp/opencode/rel_menu-theme "$R/examples/menu-theme.zip" || exit 1
 "$T/build/ttmod" package validate "$R/examples/menu-theme.zip" || exit 1
 # skip-intro declares "plugin": "plugins/skip-title.dll" plus six archive
@@ -40,6 +58,7 @@ cp "$T/examples/skip-intro/manifest.json" /tmp/opencode/rel_skip-intro/
 cp -r "$T/examples/skip-intro/files" /tmp/opencode/rel_skip-intro/
 cp "$T/build-win32/example-plugins/skip-intro/skip-title.dll" \
    /tmp/opencode/rel_skip-intro/plugins/
+disable_by_default "/tmp/opencode/rel_skip-intro/manifest.json"
 "$T/build/ttmod" package create /tmp/opencode/rel_skip-intro "$R/examples/skip-intro.zip" || exit 1
 "$T/build/ttmod" package validate "$R/examples/skip-intro.zip" || exit 1
 # Script mods (PR 30/32 - no DLL, just manifest + Lua; package the same way).
@@ -48,6 +67,7 @@ for ex in hello-lua hello-telltale; do
   mkdir -p "/tmp/opencode/rel_$ex"
   cp "$T/examples/$ex/manifest.json" "/tmp/opencode/rel_$ex/"
   cp "$T/examples/$ex"/*.lua "/tmp/opencode/rel_$ex/"
+  disable_by_default "/tmp/opencode/rel_$ex/manifest.json"
   "$T/build/ttmod" package create "/tmp/opencode/rel_$ex" "$R/examples/$ex.zip" || exit 1
   "$T/build/ttmod" package validate "$R/examples/$ex.zip" || exit 1
 done
@@ -74,6 +94,7 @@ INSTALL
 1. Copy dinput8.dll and ttmod_framework.dll next to MinecraftStoryMode.exe.
 2. Launch the game once (creates mods/, config/, logs/).
 3. Drop .zip files from examples/ (or your own) into mods/.
+   Example mods ship disabled - enable them in the in-game Mods menu.
 4. Launch the game. See logs/ttmod.log to confirm mods loaded.
 
 UNINSTALL: delete the two DLLs (plus mods/, config/, logs/, ttmod/ if wanted).
