@@ -1399,6 +1399,14 @@ function Menu_Mods_EditString(id, key)
     Menu_Mods_Select(id)
 end
 
+-- Mod-list paging (2026-12): the engine renders a FIXED number of rows
+-- per menu (rows past it are added but never rendered - the cut-off bug
+-- with many mods installed). Page the list like the colour picker:
+-- TT_LIST_PAGE mod rows per page (5 keeps header + mods + prev/next +
+-- back inside the proven picker-safe budget), page lives in the bare
+-- global TTMOD_LIST_PAGE so rebuilds/reveals keep the same page.
+local TT_LIST_PAGE = 5
+
 function Menu_Mods()
     mlog('mods: enter')
     ttmod_menu_refresh()
@@ -1425,7 +1433,7 @@ function Menu_Mods_Show()
     -- push, then every reveal re-ran picker Populate. The pop wrapper
     -- reassigns Populate+tags on reveal from TTMOD_STACK).
     -- Every builder must un-tag: only the picker is ever a picker page.
-    menu.ttmod_page = nil
+    menu.ttmod_page = TTMOD_LIST_PAGE
     menu.ttmod_kind = 'list'
     menu.ttmod_id = nil
     menu.ttmod_key = nil
@@ -1439,11 +1447,35 @@ function Menu_Mods_Show()
             local r = Menu_Add(ListButton, 'nomods', 'label_OK', 'Menu_Mods_Noop()')
             setlabel(r, 'No mods installed')
         else
-            for i, m in ipairs(data.mods) do
+            -- Page slice: Populate reads the page off the menu table
+            -- (self.ttmod_page), falling back to the global, so refreshes
+            -- and reveal-rebuilds land on the same page.
+            local pg = TTMOD_LIST_PAGE or 1
+            if type(self) == 'table' and self.ttmod_page ~= nil then
+                pg = self.ttmod_page
+            end
+            local total_pages = math.max(1, math.ceil(#data.mods / TT_LIST_PAGE))
+            if pg < 1 then pg = 1 end
+            if pg > total_pages then pg = total_pages end
+            local first = (pg - 1) * TT_LIST_PAGE + 1
+            local last = first + TT_LIST_PAGE - 1
+            if last > #data.mods then last = #data.mods end
+            for i = first, last do
+                local m = data.mods[i]
                 local st = m.enabled and 'ON' or 'OFF'
                 local r = Menu_Add(ListButton, 'mod_' .. tostring(m.id), 'label_OK',
                     'Menu_Mods_Select("' .. cbquote(m.id) .. '")')
                 setlabel(r, tostring(m.name) .. '  ' .. tostring(m.version) .. '  [' .. st .. ']')
+            end
+            if pg > 1 then
+                local p = Menu_Add(ListButton, 'prevpage', 'label_OK',
+                    'Menu_Mods_ListPage("prev")')
+                setlabel(p, '<< Previous')
+            end
+            if last < #data.mods then
+                local p = Menu_Add(ListButton, 'nextpage', 'label_OK',
+                    'Menu_Mods_ListPage("next")')
+                setlabel(p, 'Next >>')
             end
         end
         local b = Menu_Add(ListButton, 'back', 'label_OK', 'Menu_Pop()')
@@ -1457,6 +1489,38 @@ function Menu_Mods_Show()
     Menu_Push(menu)
     TTMOD_OWN_BUILD = nil
     mlog('show: pushed')
+end
+
+-- Sibling page turn on the LIVE list menu: retag + Menu_Refresh in
+-- place (zero stack change, picker idiom). The page also lives in the
+-- TTMOD_LIST_PAGE global so rebuilds (details Back, reveals) keep it.
+function Menu_Mods_ListPage(page)
+    if page == 'next' then
+        page = (TTMOD_LIST_PAGE or 1) + 1
+    elseif page == 'prev' then
+        page = (TTMOD_LIST_PAGE or 1) - 1
+    end
+    page = tonumber(page) or 1
+    if page < 1 then page = 1 end
+    mlog('list: page=' .. tostring(page))
+    TTMOD_LIST_PAGE = page
+    local cur_menu = nil
+    pcall(function()
+        if Menu_GetCurrentMenu ~= nil then cur_menu = Menu_GetCurrentMenu() end
+    end)
+    if not TTMOD_ASSIGN_ONLY and cur_menu ~= nil and type(cur_menu) == 'table' and
+        cur_menu.ttmod_kind == 'list' and Menu_Refresh ~= nil then
+        cur_menu.ttmod_page = page
+        if pcall(Menu_Refresh) then
+            if #TTMOD_STACK > 0 and TTMOD_STACK[#TTMOD_STACK].kind == 'list' then
+                TTMOD_STACK[#TTMOD_STACK].page = page
+            end
+            mlog('list: page refreshed in place page=' .. tostring(page))
+            return
+        end
+        mlog('list: refresh failed, falling back to push')
+    end
+    Menu_Mods_Show()
 end
 
 function Menu_Mods_Find(id)
@@ -1831,10 +1895,12 @@ end
 -- names are logged by name so the next failure points at itself.
 do
     local want = { 'Menu_Mods', 'Menu_Mods_Show', 'Menu_Mods_Select',
+        'Menu_Mods_ListPage',
         'Menu_Mods_PickColor', 'Menu_Mods_Toggle', 'Menu_Mods_Adjust',
         'Menu_Mods_BackFromPicker', 'Menu_Mods_RowCount',
         'TTMOD_THEME_WIDGET', 'TTMOD_THEME_WRAP' }
     local have = { Menu_Mods, Menu_Mods_Show, Menu_Mods_Select,
+        Menu_Mods_ListPage,
         Menu_Mods_PickColor, Menu_Mods_Toggle, Menu_Mods_Adjust,
         Menu_Mods_BackFromPicker, Menu_Mods_RowCount,
         TTMOD_THEME_WIDGET, TTMOD_THEME_WRAP }
