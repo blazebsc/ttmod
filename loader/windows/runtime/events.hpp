@@ -6,8 +6,12 @@
 #ifdef _WIN32
 #include <cstddef>
 #include <string>
+#include "ttmod/gamestate.hpp"
 #include "ttmod/plugin_api.h"
 namespace ttmod_win {
+// Structured snapshot for script bindings (ttmod.game.state); same
+// locked tracker read as events_get_state, by value.
+ttmod::GameSnapshot events_game_snapshot();
 void events_init(const char* log_path);
 // Called by hooks after the real open returns. Cheap when no subscribers.
 void dispatch_file_event(const std::string& requested_utf8, const std::string& normalized,

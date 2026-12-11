@@ -31,6 +31,13 @@ class RuntimeOwner : public ScriptHost {
     // Returns false if Lua bridge disabled, no states seen, or timeout.
     bool prepare_runtime(const ModPlan& plan);
 
+    // The prepared plan (empty until prepare_runtime). Script bindings
+    // read mod identity/schema from here - the runtime-owned source of
+    // truth - not from the loader's menu store.
+    [[nodiscard]] const ModPlan& plan() const noexcept {
+        return plan_;
+    }
+
     // Safe mode: blocks third-party mods, but framework runtime stays active.
     void set_safe_mode(bool on);
     [[nodiscard]] bool safe_mode() const noexcept {

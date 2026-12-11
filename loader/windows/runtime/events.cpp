@@ -87,6 +87,11 @@ void events_unsubscribe(int token) {
     g_bus.unsubscribe(token);
 }
 
+ttmod::GameSnapshot events_game_snapshot() {
+    std::lock_guard<std::mutex> l(g_mtx);
+    return g_tracker.snapshot();
+}
+
 int events_get_state(ttmod_state* out) {
     if (!out) return -1;
     ttmod::GameSnapshot s;

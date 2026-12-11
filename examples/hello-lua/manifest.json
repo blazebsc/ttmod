@@ -6,7 +6,7 @@
     "api": 1,
     "games": ["minecraft-story-mode:s1"],
     "runtimes": ["lua"],
-    "permissions": ["mods.read"],
+    "permissions": ["mods.read", "game.read"],
     "config": [
         {"key": "level", "type": "int", "label": "Level", "default": 3, "min": 1, "max": 9, "step": 1}
     ],

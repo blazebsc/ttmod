@@ -479,36 +479,139 @@ static void init_menu(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
 // this is the one binding verification actually needs.
 static std::string g_script_logpath;
 static std::string g_script_gamedir;
+static ttmod::RuntimeOwner* g_script_owner = nullptr;
 static ttmod::Result<ttmod::Value> script_log_info(ttmod::CallCtx& c) {
     ttmod::Logger lg;
     if (lg.open(g_script_logpath)) lg.info("scripts: " + c.arg_str(0));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+}
+static ttmod::Result<ttmod::Value> script_log_warn(ttmod::CallCtx& c) {
+    ttmod::Logger lg;
+    if (lg.open(g_script_logpath)) lg.warn("scripts: " + c.arg_str(0));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+}
+static ttmod::Result<ttmod::Value> script_log_error(ttmod::CallCtx& c) {
+    ttmod::Logger lg;
+    if (lg.open(g_script_logpath)) lg.error("scripts: " + c.arg_str(0));
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
 }
 // ttmod.version: read-only, ungated (knowing the host version harms nothing).
 static ttmod::Result<ttmod::Value> script_version(ttmod::CallCtx&) {
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::string(ttmod::kVersion));
 }
+// Mod identity rows come from the owner's prepared ModPlan (the
+// runtime-owned source of truth), NOT the loader menu store: script
+// bindings must not depend on menu-store population order. Semantics
+// mirror the menu store exactly (load_order = enabled, disabled =
+// off, id-sorted; has_plugin = resolved DLL on disk for loadable
+// mods, declared plugin path for disabled ones).
+struct PlanRow {
+    std::string id;
+    std::string version;
+    bool enabled = false;
+    bool has_plugin = false;
+    bool packaged = false;
+    const ttmod::ModManifest* manifest = nullptr;
+};
+static std::vector<PlanRow> plan_rows() {
+    std::vector<PlanRow> rows;
+    if (!g_script_owner) return rows;
+    const ttmod::ModPlan& plan = g_script_owner->plan();
+    for (auto& m : plan.load_order) {
+        PlanRow r;
+        r.id = m.id.str();
+        r.version = m.manifest.identity.version.str();
+        r.enabled = true;
+        std::string prel = m.manifest.plugin.path.empty() ? "plugin.dll" : m.manifest.plugin.path;
+        DWORD a = GetFileAttributesA(ttmod_win::join(m.dir, ttmod_win::to_win(prel)).c_str());
+        r.has_plugin = a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+        r.packaged = m.packaged();
+        r.manifest = &m.manifest;
+        rows.push_back(std::move(r));
+    }
+    for (auto& d : plan.disabled) {
+        PlanRow r;
+        r.id = d.id.str();
+        r.version = d.manifest.identity.version.str();
+        r.enabled = false;
+        r.has_plugin = !d.manifest.plugin.path.empty();
+        r.packaged = d.packaged();
+        r.manifest = &d.manifest;
+        rows.push_back(std::move(r));
+    }
+    std::sort(rows.begin(), rows.end(),
+              [](const PlanRow& a, const PlanRow& b) { return a.id < b.id; });
+    return rows;
+}
+static ttmod::Value plan_row_value(const PlanRow& r) {
+    auto fields = std::make_shared<ttmod::Value::Fields>();
+    fields->emplace_back("id", ttmod::Value::string(r.id));
+    fields->emplace_back("version", ttmod::Value::string(r.version));
+    fields->emplace_back("enabled", ttmod::Value::boolean(r.enabled));
+    fields->emplace_back("has_plugin", ttmod::Value::boolean(r.has_plugin));
+    fields->emplace_back("packaged", ttmod::Value::boolean(r.packaged));
+    return ttmod::Value::object(fields);
+}
+// Manifest by id from the plan (load order, then blocked, then disabled).
+static bool plan_manifest(const std::string& id, ttmod::ModManifest& out) {
+    if (!g_script_owner) return false;
+    auto parsed = ttmod::ModId::parse(id);
+    if (!parsed.ok()) return false;
+    const ttmod::ModPlan& plan = g_script_owner->plan();
+    if (const ttmod::LoadedMod* m = plan.find(parsed.value())) {
+        out = m->manifest;
+        return true;
+    }
+    for (auto& m : plan.blocked_mods)
+        if (m.id.str() == id) {
+            out = m.manifest;
+            return true;
+        }
+    for (auto& d : plan.disabled)
+        if (d.id.str() == id) {
+            out = d.manifest;
+            return true;
+        }
+    return false;
+}
 // ttmod.mods.list: gated on the CALLING MOD's declared mods.read (PR 17
-// capability filtering - undeclared -> structured refusal). Reads the menu
-// store, the same source of truth the in-game list renders.
+// capability filtering - undeclared -> structured refusal). Reads the
+// owner's ModPlan, the same source the menu store is built from.
 static ttmod::Result<ttmod::Value> script_mods_list(ttmod::CallCtx&) {
     if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
         return ttmod::Result<ttmod::Value>::fail(
             ttmod::Error{"mods", "list", ttmod::errcat::kType, "mods.read not granted"});
     auto items = std::make_shared<ttmod::Value::ArrayVec>();
-    int n = ttmod_win::mods_menu_count();
-    for (int i = 0; i < n; ++i) {
-        ttmod_modinfo mi{};
-        if (ttmod_win::mods_menu_info(i, &mi) != 0) continue;
-        auto fields = std::make_shared<ttmod::Value::Fields>();
-        fields->emplace_back("id", ttmod::Value::string(mi.id));
-        fields->emplace_back("version", ttmod::Value::string(mi.version));
-        fields->emplace_back("enabled", ttmod::Value::boolean(mi.enabled != 0));
-        fields->emplace_back("has_plugin", ttmod::Value::boolean(mi.has_plugin != 0));
-        fields->emplace_back("packaged", ttmod::Value::boolean(mi.packaged != 0));
-        items->push_back(ttmod::Value::object(fields));
-    }
+    for (auto& r : plan_rows()) items->push_back(plan_row_value(r));
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::array(items));
+}
+// ttmod.mods.get(id): one mod row, or nil when not installed. Same gate.
+static ttmod::Result<ttmod::Value> script_mods_get(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"mods", "get", ttmod::errcat::kType, "mods.read not granted"});
+    std::string want = c.arg_str(0);
+    for (auto& r : plan_rows())
+        if (r.id == want) return ttmod::Result<ttmod::Value>::ok(plan_row_value(r));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+}
+// ttmod.game.state: passive observed-state counters (same snapshot the
+// plugins' get_state reads). Gated on game.read.
+static ttmod::Result<ttmod::Value> script_game_state(ttmod::CallCtx&) {
+    if (!ttmod::caller_permitted(ttmod::Permission::GameRead))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"game", "state", ttmod::errcat::kType, "game.read not granted"});
+    ttmod::GameSnapshot s = ttmod_win::events_game_snapshot();
+    auto eps = std::make_shared<ttmod::Value::ArrayVec>();
+    for (int e : s.episodes_seen) eps->push_back(ttmod::Value::number(e));
+    auto fields = std::make_shared<ttmod::Value::Fields>();
+    fields->emplace_back("episodes", ttmod::Value::array(eps));
+    fields->emplace_back("archives", ttmod::Value::number(s.archives_opened));
+    fields->emplace_back("resdesc", ttmod::Value::number(s.resdesc_opened));
+    fields->emplace_back("saves", ttmod::Value::number(s.saves_observed));
+    fields->emplace_back("others", ttmod::Value::number(s.others_opened));
+    fields->emplace_back("save_dir", ttmod::Value::string(s.save_dir));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(fields));
 }
 // ttmod.config.get/set: the CALLING mod's own config (schema from its
 // manifest, values from config/<id>.json), validated by the same core
@@ -517,7 +620,7 @@ static ttmod::Result<ttmod::Value> script_mods_list(ttmod::CallCtx&) {
 static bool config_caller(ttmod::ModManifest& out, std::string& id) {
     id = ttmod::caller_mod_id();
     if (id.empty()) return false;
-    return ttmod_win::mods_menu_manifest_by_id(id, &out);
+    return plan_manifest(id, out);
 }
 static std::string config_path(const std::string& id) {
     return g_script_gamedir + "\\config\\" + id + ".json";
@@ -548,6 +651,35 @@ static ttmod::Result<ttmod::Value> script_config_get(ttmod::CallCtx& c) {
         case ttmod::ConfigValue::Type::STR: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::string(v.s));
         default: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
     }
+}
+// ttmod.config.get_all(): every effective value as one object (schema order).
+static ttmod::Result<ttmod::Value> script_config_get_all(ttmod::CallCtx&) {
+    ttmod::ModManifest m;
+    std::string id;
+    if (!config_caller(m, id))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "get_all", ttmod::errcat::kType, "no caller context (own config only)"});
+    auto text = ttmod::file_io::read_file_bounded(config_path(id), 1u << 20);
+    ttmod::ConfigFile file;
+    if (text.ok()) {
+        auto parsed = ttmod::parse_config_file(text.value());
+        if (parsed.ok()) file = parsed.value();
+    }
+    auto eff = ttmod::config_effective(m.presentation.config, file);
+    auto fields = std::make_shared<ttmod::Value::Fields>();
+    for (auto& o : m.presentation.config) {
+        const ttmod::ConfigValue& v = eff[o.key];
+        ttmod::Value val;
+        switch (v.type) {
+            case ttmod::ConfigValue::Type::BOOL: val = ttmod::Value::boolean(v.b); break;
+            case ttmod::ConfigValue::Type::INT: val = ttmod::Value::number((double)v.i); break;
+            case ttmod::ConfigValue::Type::FLOAT: val = ttmod::Value::number(v.f); break;
+            case ttmod::ConfigValue::Type::STR: val = ttmod::Value::string(v.s); break;
+            default: val = ttmod::Value::nil(); break;
+        }
+        fields->emplace_back(o.key, std::move(val));
+    }
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(fields));
 }
 static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
     ttmod::ModManifest m;
@@ -589,10 +721,15 @@ static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
 }
 static const ttmod::BindingDesc kScriptBindings[] = {
     {"log", "info", &script_log_info, 1, 1},
+    {"log", "warn", &script_log_warn, 1, 1},
+    {"log", "error", &script_log_error, 1, 1},
     {"version", "string", &script_version, 0, 0},
     {"mods", "list", &script_mods_list, 0, 0},
+    {"mods", "get", &script_mods_get, 1, 1},
     {"config", "get", &script_config_get, 1, 1},
+    {"config", "get_all", &script_config_get_all, 0, 0},
     {"config", "set", &script_config_set, 2, 2},
+    {"game", "state", &script_game_state, 0, 0},
 };
 
 // PR 30 wiring: replace the owner's Null placeholder with a real Lua VM
@@ -605,6 +742,7 @@ static void wire_script_vm(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
     if (owner->vm() == nullptr) return; // safe mode / prepare failed: Null-less is fine
     g_script_logpath = ctx.logpath;
     g_script_gamedir = ctx.gamedir;
+    g_script_owner = owner;
     // Memory caps (both VMs): 256MB default - generous for mods, bounded
     // for the game process. Instruction budget stays the backend default.
     ttmod::LuaVmOptions lopt;

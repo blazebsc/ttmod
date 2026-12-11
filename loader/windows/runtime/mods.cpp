@@ -152,17 +152,6 @@ bool mods_menu_manifest(int index, ttmod::ModManifest* out) {
     return true;
 }
 
-bool mods_menu_manifest_by_id(const std::string& id, ttmod::ModManifest* out) {
-    if (!out) return false;
-    std::lock_guard<std::mutex> l(g_menu_mtx);
-    for (auto& e : g_menu) {
-        if (e.id == id) {
-            *out = e.manifest;
-            return true;
-        }
-    }
-    return false;
-}
 
 bool mods_menu_problem(int index, std::string* out) {
     if (!out) return false;

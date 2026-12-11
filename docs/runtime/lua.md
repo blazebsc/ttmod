@@ -76,20 +76,28 @@ menu), the loader replaces the Null placeholder with a real VM and runs
 every enabled Lua mod's entrypoint in its own environment (PR 17):
 writes are invisible to other mods, `ttmod.*` is shared.
 
-- Entry API today: `ttmod.log.info(msg)` → `logs/ttmod.log` as
-  `scripts: <msg>`; `ttmod.version.string()` → framework version;
-  `ttmod.config.get(key)` / `ttmod.config.set(key, value)` → the **calling
-  mod's own** config (schema from its manifest, values persisted in
-  `config/<id>.json`, validated by the same rules as the Mods menu;
-  unknown keys fail structured, no permission needed since it can only
-  ever touch the caller's own file);
-  `ttmod.mods.list()` → installed-mod rows `{id, version, enabled,
-  has_plugin, packaged}` - **gated**: the calling mod's manifest must
-  declare `"permissions": ["mods.read"]`, else the call fails with
+- Entry API today: `ttmod.log.info(msg)` / `ttmod.log.warn(msg)` /
+  `ttmod.log.error(msg)` → `logs/ttmod.log` as `scripts: <msg>` at the
+  matching level; `ttmod.version.string()` → framework version;
+  `ttmod.config.get(key)` / `ttmod.config.get_all()` /
+  `ttmod.config.set(key, value)` → the **calling mod's own** config
+  (schema from its manifest, values persisted in `config/<id>.json`,
+  validated by the same rules as the Mods menu; unknown keys fail
+  structured, no permission needed since it can only ever touch the
+  caller's own file);
+  `ttmod.mods.list()` / `ttmod.mods.get(id)` → installed-mod rows
+  `{id, version, enabled, has_plugin, packaged}` (get returns nil for
+  unknown ids) - **gated**: the calling mod's manifest must declare
+  `"permissions": ["mods.read"]`, else the call fails with
   `mods.read not granted` (PR 17 per-env capability filtering; outside
-  an entrypoint run, framework code is trusted). Memory is capped at
-  256MB per VM (approximate check at budget cadence); instruction budget
-  is the backend default.
+  an entrypoint run, framework code is trusted);
+  `ttmod.game.state()` → passive observed-state snapshot `{episodes,
+  archives, resdesc, saves, others, save_dir}` (same tracker the plugin
+  ABI reads; counters are whatever had been observed by call time) -
+  **gated** on `"game.read"`. Memory is capped at 256MB per VM
+  (approximate check at budget cadence); instruction budget
+  is the backend default. Mod identity/schema for all of the above
+  comes from the owner's prepared `ModPlan`, not the menu store.
 - Script failures surface on the mod's in-game details screen as a
   `Blocked: <file:line: message>` row and in the log
   (`scripts: <id> failed: ...`); success logs `scripts: N ran, M failed`.
@@ -111,7 +119,8 @@ in-game Mods menu, hello-telltale running on the game's Lua states
 per-world semantics), and PR 24 diag events for the native plugin.
 Script mods are live, not claimed. `ttmod.config.get/set` confirmed
 in-game 2026-12-11 (hello-lua: default 3 → set 4 → persisted
-`config/hello.lua.json`).
+`config/hello.lua.json`); `get_all`/`mods.get`/`game.state`/`log.warn`
+confirmed same day (plan-sourced rows, persisted across launches).
 
 ## Mixed-runtime mods (PR 33)
 
