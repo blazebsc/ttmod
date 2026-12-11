@@ -4,8 +4,10 @@ Working journal for the framework. Durable engine findings live in
 [`docs/research/telltale-engine.md`](docs/research/telltale-engine.md) (drafted
 2026-12-01 as a field note for the
 [universal-modder](https://github.com/rehan-remade/universal-modder) knowledge
-base — local in `../universal-modder/knowledge/games/minecraft-story-mode/`,
-PR not yet opened). This file holds the
+base — local in `../universal-modder/knowledge/games/minecraft-story-mode/`;
+PR opened 2026-12-11 as
+[rehan-remade/universal-modder#568](https://github.com/rehan-remade/universal-modder/pull/568),
+pending review). This file holds the
 **live state and next steps**, not a second copy of the findings.
 
 ## Where things are
