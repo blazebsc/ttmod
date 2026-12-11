@@ -86,7 +86,9 @@ ttmod.log.info('my lua mod is alive')
 ```
 
 Available today: `ttmod.log.info(msg)` (logs `scripts: <msg>`),
-`ttmod.version.string()`, and `ttmod.mods.list()` — the last one needs
+`ttmod.version.string()`, `ttmod.config.get(key)` / `ttmod.config.set(key, value)`
+(your own mod's config, schema-validated and persisted — see the settings
+section below), and `ttmod.mods.list()` — the last one needs
 `"permissions": ["mods.read"]` in your manifest, else the call fails
 with `mods.read not granted`. Sandbox: base/table/string/math/utf8
 only — no `os`, `io`, `package`, `debug`, file loading. Memory capped

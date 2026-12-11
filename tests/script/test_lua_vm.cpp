@@ -329,6 +329,24 @@ int main() {
         auto tr = vm->run_chunk("return ttmod.gate.needread()", "trust.lua", Value::nil());
         assert(tr.ok() && tr.value().as_number() == 1.0);
     }
+    // Caller identity (ttmod.config.* keys off it): inside an entrypoint
+    // run the calling mod's id is visible; outside any run it is empty.
+    {
+        static std::string seen;
+        auto tok = api.register_fn(ApiOwner{}, ApiKey{"gate", "who"},
+                                   [](CallCtx&) -> Result<Value> {
+                                       seen = caller_mod_id();
+                                       return Result<Value>::ok(Value::string(seen));
+                                   },
+                                   (uint32_t)kApiVersion, 0, 0);
+        assert(tok.ok());
+        assert(vm->install_api(tok.value(), ApiKey{"gate", "who"}, (uint32_t)kApiVersion).ok());
+        auto st = run_mod_entrypoints(*vm, {{"mod.who", Runtime::Lua, "w.lua",
+                                             "return ttmod.gate.who()", {}}});
+        assert(st.size() == 1 && st[0].state == ModRunState::Running);
+        assert(seen == "mod.who");
+        assert(caller_mod_id().empty());
+    }
 
     // ---- callback lifecycle --------------------------------------------
     // retain/call/release is the only way a script function reaches the host,

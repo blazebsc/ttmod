@@ -7,20 +7,27 @@ namespace {
 // RAII: install the running mod's declared permissions for the duration of
 // its entrypoint (single VM thread today; thread_local for tomorrow).
 thread_local const std::vector<Permission>* t_caller_perms = nullptr;
+thread_local std::string t_caller_id;
 
 struct CallerPermissionsGuard {
     const std::vector<Permission>& perms;
-    explicit CallerPermissionsGuard(const std::vector<Permission>& p) : perms(p) {
+    CallerPermissionsGuard(const std::string& id, const std::vector<Permission>& p) : perms(p) {
         t_caller_perms = &perms;
+        t_caller_id = id;
     }
     ~CallerPermissionsGuard() {
         t_caller_perms = nullptr;
+        t_caller_id.clear();
     }
 };
 } // namespace
 
 void set_caller_permissions(const std::vector<Permission>* perms) {
     t_caller_perms = perms;
+}
+
+std::string caller_mod_id() {
+    return t_caller_id;
 }
 
 bool caller_permitted(Permission p) {
@@ -144,7 +151,7 @@ std::vector<ModRunStatus> run_mod_entrypoints(ScriptVm& vm, const std::vector<Mo
         } else if (auto env = vm.create_env(m.id); !env.ok()) {
             fail(ModStage::Backend, env.error());
         } else {
-            CallerPermissionsGuard guard{m.permissions};
+            CallerPermissionsGuard guard{m.id, m.permissions};
             auto r = vm.run_chunk(m.source, m.chunk_name, Value::string(m.id));
             if (!r.ok()) {
                 fail(ModStage::Init, r.error());

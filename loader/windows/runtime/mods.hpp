@@ -24,6 +24,8 @@ int mods_menu_count();
 int mods_menu_info(int index, ttmod_modinfo* out);
 // Full manifest for snapshot assembly (internal menu bridge only, never ABI).
 bool mods_menu_manifest(int index, ttmod::ModManifest* out);
+// Same, by mod id (script bindings: ttmod.config.* reads the caller's schema).
+bool mods_menu_manifest_by_id(const std::string& id, ttmod::ModManifest* out);
 // Load problem for snapshot assembly (PR 29; internal, never ABI).
 // Returns false for a bad index (out untouched); otherwise writes the
 // problem, which is empty when loadable.

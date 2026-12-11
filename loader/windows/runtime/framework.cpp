@@ -23,6 +23,7 @@
 #include "ttmod/version.hpp"
 #include "script/lua/lua_vm.hpp"
 #include "script/luau/luau_vm.hpp"
+#include "ttmod/modconfig.hpp"
 #include "ttmod/modstate.hpp"
 #include "ttmod/modplan.hpp"
 #include "ttmod/runtime_owner.hpp"
@@ -477,6 +478,7 @@ static void init_menu(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
 // same log everything else does. The fuller ttmod.* surface is planned;
 // this is the one binding verification actually needs.
 static std::string g_script_logpath;
+static std::string g_script_gamedir;
 static ttmod::Result<ttmod::Value> script_log_info(ttmod::CallCtx& c) {
     ttmod::Logger lg;
     if (lg.open(g_script_logpath)) lg.info("scripts: " + c.arg_str(0));
@@ -508,10 +510,89 @@ static ttmod::Result<ttmod::Value> script_mods_list(ttmod::CallCtx&) {
     }
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::array(items));
 }
+// ttmod.config.get/set: the CALLING mod's own config (schema from its
+// manifest, values from config/<id>.json), validated by the same core
+// rules the Mods menu uses. Own-config only, so no permission gate -
+// the caller id comes from the entrypoint guard, never from arguments.
+static bool config_caller(ttmod::ModManifest& out, std::string& id) {
+    id = ttmod::caller_mod_id();
+    if (id.empty()) return false;
+    return ttmod_win::mods_menu_manifest_by_id(id, &out);
+}
+static std::string config_path(const std::string& id) {
+    return g_script_gamedir + "\\config\\" + id + ".json";
+}
+static ttmod::Result<ttmod::Value> script_config_get(ttmod::CallCtx& c) {
+    ttmod::ModManifest m;
+    std::string id;
+    if (!config_caller(m, id))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "get", ttmod::errcat::kType, "no caller context (own config only)"});
+    std::string key = c.arg_str(0);
+    auto text = ttmod::file_io::read_file_bounded(config_path(id), 1u << 20);
+    ttmod::ConfigFile file;
+    if (text.ok()) {
+        auto parsed = ttmod::parse_config_file(text.value());
+        if (parsed.ok()) file = parsed.value();
+    }
+    auto eff = ttmod::config_effective(m.presentation.config, file);
+    auto it = eff.find(key);
+    if (it == eff.end())
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "get", ttmod::errcat::kRange, "unknown key '" + key + "'"});
+    const ttmod::ConfigValue& v = it->second;
+    switch (v.type) {
+        case ttmod::ConfigValue::Type::BOOL: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(v.b));
+        case ttmod::ConfigValue::Type::INT: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number((double)v.i));
+        case ttmod::ConfigValue::Type::FLOAT: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(v.f));
+        case ttmod::ConfigValue::Type::STR: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::string(v.s));
+        default: return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+    }
+}
+static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
+    ttmod::ModManifest m;
+    std::string id;
+    if (!config_caller(m, id))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "set", ttmod::errcat::kType, "no caller context (own config only)"});
+    std::string key = c.arg_str(0);
+    const ttmod::Value* v = c.arg(1);
+    std::string valstr;
+    if (!v || v->kind() == ttmod::Value::Kind::Nil)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "set", ttmod::errcat::kType, "nil value"});
+    if (v->kind() == ttmod::Value::Kind::Bool) {
+        valstr = v->as_bool() ? "true" : "false";
+    } else if (v->kind() == ttmod::Value::Kind::Number) {
+        double d = v->as_number();
+        char buf[64];
+        if (d == (double)(long long)d && d > -9.0e18 && d < 9.0e18)
+            snprintf(buf, sizeof buf, "%lld", (long long)d);
+        else
+            snprintf(buf, sizeof buf, "%.17g", d);
+        valstr = buf;
+    } else if (v->kind() == ttmod::Value::Kind::String) {
+        valstr = v->as_string();
+    } else {
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", "set", ttmod::errcat::kType, "unsupported value type"});
+    }
+    std::string path = config_path(id);
+    auto cur = ttmod::file_io::read_file_bounded(path, 1u << 20);
+    auto applied = ttmod::apply_config_value(m.presentation.config, cur.ok() ? cur.value() : std::string(),
+                                             key, valstr);
+    if (!applied.ok()) return ttmod::Result<ttmod::Value>::fail(applied.error());
+    if (!ttmod::file_io::write_file_atomic(path, applied.value()))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"config", path, ttmod::errcat::kIO, "cannot write config file"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
+}
 static const ttmod::BindingDesc kScriptBindings[] = {
     {"log", "info", &script_log_info, 1, 1},
     {"version", "string", &script_version, 0, 0},
     {"mods", "list", &script_mods_list, 0, 0},
+    {"config", "get", &script_config_get, 1, 1},
+    {"config", "set", &script_config_set, 2, 2},
 };
 
 // PR 30 wiring: replace the owner's Null placeholder with a real Lua VM
@@ -523,6 +604,7 @@ static const ttmod::BindingDesc kScriptBindings[] = {
 static void wire_script_vm(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
     if (owner->vm() == nullptr) return; // safe mode / prepare failed: Null-less is fine
     g_script_logpath = ctx.logpath;
+    g_script_gamedir = ctx.gamedir;
     // Memory caps (both VMs): 256MB default - generous for mods, bounded
     // for the game process. Instruction budget stays the backend default.
     ttmod::LuaVmOptions lopt;

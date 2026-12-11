@@ -78,6 +78,11 @@ writes are invisible to other mods, `ttmod.*` is shared.
 
 - Entry API today: `ttmod.log.info(msg)` → `logs/ttmod.log` as
   `scripts: <msg>`; `ttmod.version.string()` → framework version;
+  `ttmod.config.get(key)` / `ttmod.config.set(key, value)` → the **calling
+  mod's own** config (schema from its manifest, values persisted in
+  `config/<id>.json`, validated by the same rules as the Mods menu;
+  unknown keys fail structured, no permission needed since it can only
+  ever touch the caller's own file);
   `ttmod.mods.list()` → installed-mod rows `{id, version, enabled,
   has_plugin, packaged}` - **gated**: the calling mod's manifest must
   declare `"permissions": ["mods.read"]`, else the call fails with
@@ -104,7 +109,9 @@ from TTMod Lua`, `scripts: 1 ran, 0 failed`, hello-lua listed in the
 in-game Mods menu, hello-telltale running on the game's Lua states
 (once per state - 5 worlds that session, per the documented
 per-world semantics), and PR 24 diag events for the native plugin.
-Script mods are live, not claimed.
+Script mods are live, not claimed. `ttmod.config.get/set` confirmed
+in-game 2026-12-11 (hello-lua: default 3 → set 4 → persisted
+`config/hello.lua.json`).
 
 ## Mixed-runtime mods (PR 33)
 

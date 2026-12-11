@@ -116,6 +116,9 @@ struct ModScript {
 // is no context and everything is permitted - framework trust.
 void set_caller_permissions(const std::vector<Permission>* perms);
 [[nodiscard]] bool caller_permitted(Permission p);
+// The running mod's id during an entrypoint run ("" outside one). Bindings
+// that act on "the caller's own" data (ttmod.config.*) key off this.
+[[nodiscard]] std::string caller_mod_id();
 
 // Run every entrypoint on one shared VM, one environment per mod (PR 17).
 // Per mod, in order: wrong runtime -> Backend failure; empty source ->

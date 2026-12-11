@@ -6,3 +6,9 @@
 ttmod.log.info('hello from TTMod Lua')
 local mods = ttmod.mods.list()
 ttmod.log.info('mods.list sees ' .. #mods .. ' mods at startup')
+-- ttmod.config: own-config get/set, schema-validated, persisted to
+-- config/hello.lua.json. First launch logs the manifest default (3),
+-- sets 4, and logs 4; later launches start at 4.
+ttmod.log.info('config level before=' .. ttmod.config.get('level'))
+ttmod.config.set('level', 4)
+ttmod.log.info('config level after=' .. ttmod.config.get('level'))
