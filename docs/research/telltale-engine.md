@@ -168,6 +168,18 @@ Patch recipe (what `mods/skip-title` ships):
 CONFIRMED IN-GAME 2026-11-02: black screen with the loading indicator
 ~1.5s, then the main menu. No logos, no title, no press.
 
+Shareable form (2026-12, code only — no game content in the repo):
+`examples/skip-intro` is a small native plugin that performs steps
+1–3 at load time, on the player's own archives: Blowfish tables and key
+are read from the game exe (signature-checked), the chunk is patched by
+a Lua 5.2 proto-walker, the five shadow entries are removed, and the
+results are written into the mod's own `files/archives/` payloads
+(4-byte placeholders in the repo satisfy `files{}`). Outputs were
+verified byte-identical to the hand-spliced staging above. The older
+`examples/skip-title-press` (timed input volleys, same mod id) is
+superseded and no longer packaged in releases. Re-confirmed in-game
+2026-12-11 with the plugin-generated payloads: ~1.5s black, main menu.
+
 ## Gotchas
 
 1. **A mod's plugin never loads, silently.** A `plugins/` folder with no `"plugin"` key in the manifest

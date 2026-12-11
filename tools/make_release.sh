@@ -30,14 +30,19 @@ cp "$T/build-win32/example-plugins/menu-theme/menu-theme.dll" \
    /tmp/opencode/rel_menu-theme/plugins/
 "$T/build/ttmod" package create /tmp/opencode/rel_menu-theme "$R/examples/menu-theme.zip" || exit 1
 "$T/build/ttmod" package validate "$R/examples/menu-theme.zip" || exit 1
-# skip-title-press declares "plugin": "plugins/skip-title.dll"
-rm -rf /tmp/opencode/rel_skip-title-press
-mkdir -p /tmp/opencode/rel_skip-title-press/plugins
-cp "$T/examples/skip-title-press/manifest.json" /tmp/opencode/rel_skip-title-press/
-cp "$T/build-win32/example-plugins/skip-title-press/skip-title.dll" \
-   /tmp/opencode/rel_skip-title-press/plugins/
-"$T/build/ttmod" package create /tmp/opencode/rel_skip-title-press "$R/examples/skip-title-press.zip" || exit 1
-"$T/build/ttmod" package validate "$R/examples/skip-title-press.zip" || exit 1
+# skip-intro declares "plugin": "plugins/skip-title.dll" plus six archive
+# payloads. The DLL regenerates those payloads from the player's own game
+# archives at load time; the copies shipped here are 4-byte placeholders the
+# manifest's files{} requires to exist. (Replaces the older skip-title-press
+# auto-press example, same mod id "skip.title" - do not ship both.)
+rm -rf /tmp/opencode/rel_skip-intro
+mkdir -p /tmp/opencode/rel_skip-intro/plugins
+cp "$T/examples/skip-intro/manifest.json" /tmp/opencode/rel_skip-intro/
+cp -r "$T/examples/skip-intro/files" /tmp/opencode/rel_skip-intro/
+cp "$T/build-win32/example-plugins/skip-intro/skip-title.dll" \
+   /tmp/opencode/rel_skip-intro/plugins/
+"$T/build/ttmod" package create /tmp/opencode/rel_skip-intro "$R/examples/skip-intro.zip" || exit 1
+"$T/build/ttmod" package validate "$R/examples/skip-intro.zip" || exit 1
 # Script mods (PR 30/32 - no DLL, just manifest + Lua; package the same way).
 for ex in hello-lua hello-telltale; do
   rm -rf "/tmp/opencode/rel_$ex"
