@@ -176,8 +176,8 @@ a Lua 5.2 proto-walker, the five shadow entries are removed, and the
 results are written into the mod's own `files/archives/` payloads
 (4-byte placeholders in the repo satisfy `files{}`). Outputs were
 verified byte-identical to the hand-spliced staging above. The older
-`examples/skip-title-press` (timed input volleys, same mod id) is
-superseded and no longer packaged in releases. Re-confirmed in-game
+timed-volley example (same mod id) was removed from the repo.
+Re-confirmed in-game
 2026-12-11 with the plugin-generated payloads: ~1.5s black, main menu.
 
 ## Gotchas

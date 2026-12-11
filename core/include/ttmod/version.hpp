@@ -7,7 +7,7 @@
 
 namespace ttmod {
 // Single source of framework version (M23 diagnostics, M17 API policy).
-inline constexpr const char* kVersion = "0.13.0";
+inline constexpr const char* kVersion = "0.13.1";
 inline constexpr int kApiVersion = 6; // mirrors TTMOD_PLUGIN_API_VERSION
 
 // Bounded version type (Step 3). Deliberately NOT strict SemVer: game mod

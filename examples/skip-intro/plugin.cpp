@@ -13,8 +13,9 @@
 // placeholders must never be served, so confirm "plugins: rc=0" and the
 // six "patched" lines in logs/ttmod.log on first install.
 //
-//   - MCSM_pc_Boot_data: `bootTitle.lua`'s Startup proto is patched
-//     in-place (4 bytes): jump straight to the game's own quick-boot path
+//   - MCSM_pc_Boot_data: `bootTitle.lua`'s Startup proto gets a structural
+//     patch (SceneHide consts + 5 instructions, +68 bytes): hide the boot
+//     scene, then jump straight to the game's own quick-boot path
 //     (UserManager_LogIn + DLCStatus_Refresh + SubProject_Switch to the
 //     menu) - the same path the engine takes on a reset-code boot.
 //   - the five patch sets: the `bootTitle.lua` entry is removed, so the

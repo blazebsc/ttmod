@@ -33,8 +33,7 @@ cp "$T/build-win32/example-plugins/menu-theme/menu-theme.dll" \
 # skip-intro declares "plugin": "plugins/skip-title.dll" plus six archive
 # payloads. The DLL regenerates those payloads from the player's own game
 # archives at load time; the copies shipped here are 4-byte placeholders the
-# manifest's files{} requires to exist. (Replaces the older skip-title-press
-# auto-press example, same mod id "skip.title" - do not ship both.)
+# manifest's files{} requires to exist.
 rm -rf /tmp/opencode/rel_skip-intro
 mkdir -p /tmp/opencode/rel_skip-intro/plugins
 cp "$T/examples/skip-intro/manifest.json" /tmp/opencode/rel_skip-intro/
