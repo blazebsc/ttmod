@@ -1395,6 +1395,7 @@ function Menu_Mods_EditString(id, key)
             break
         end
     end
+    if Menu_Mods_RefreshDetails() then return end
     Menu_Pop()
     Menu_Mods_Select(id)
 end
@@ -1406,6 +1407,10 @@ end
 -- back inside the proven picker-safe budget), page lives in the bare
 -- global TTMOD_LIST_PAGE so rebuilds/reveals keep the same page.
 local TT_LIST_PAGE = 5
+-- Details screen: config rows per page. Fixed rows (header, version,
+-- warn?, enabled, hint, back) eat ~6 of the proven 10-widget budget,
+-- leaving room for 3 config rows + prev/next.
+local TT_DETAILS_PAGE = 3
 
 function Menu_Mods()
     mlog('mods: enter')
@@ -1532,6 +1537,38 @@ function Menu_Mods_Find(id)
     return nil
 end
 
+-- Sibling page turn on the LIVE details menu (list idiom): retag +
+-- Menu_Refresh in place. Relative 'next'/'prev' resolve against the
+-- global at click time - row commands go stale on refresh (see list).
+function Menu_Mods_DetailsPage(page)
+    if page == 'next' then
+        page = (TTMOD_DETAILS_PAGE or 1) + 1
+    elseif page == 'prev' then
+        page = (TTMOD_DETAILS_PAGE or 1) - 1
+    end
+    page = tonumber(page) or 1
+    if page < 1 then page = 1 end
+    mlog('details: page=' .. tostring(page))
+    TTMOD_DETAILS_PAGE = page
+    local cur_menu = nil
+    pcall(function()
+        if Menu_GetCurrentMenu ~= nil then cur_menu = Menu_GetCurrentMenu() end
+    end)
+    if not TTMOD_ASSIGN_ONLY and cur_menu ~= nil and type(cur_menu) == 'table' and
+        cur_menu.ttmod_kind == 'details' and Menu_Refresh ~= nil then
+        cur_menu.ttmod_page = page
+        if pcall(Menu_Refresh) then
+            if #TTMOD_STACK > 0 and TTMOD_STACK[#TTMOD_STACK].kind == 'details' then
+                TTMOD_STACK[#TTMOD_STACK].page = page
+            end
+            mlog('details: page refreshed in place page=' .. tostring(page))
+            return
+        end
+        mlog('details: refresh failed, falling back to push')
+    end
+    if TTMOD_DETAILS_ID ~= nil then Menu_Mods_Select(TTMOD_DETAILS_ID) end
+end
+
 function Menu_Mods_Select(id)
     if ttmod_menu_palette ~= nil then pcall(ttmod_menu_palette, '0') end
     mlog('select: ' .. tostring(id))
@@ -1544,13 +1581,21 @@ function Menu_Mods_Select(id)
     end
     local menu = Menu_Create(ListMenu, 'ui_menu_options')
     if menu == nil then mlog('select: create failed') return end
-    menu.ttmod_page = nil
+    if TTMOD_DETAILS_ID ~= tostring(id) then
+        TTMOD_DETAILS_PAGE = 1
+        TTMOD_DETAILS_ID = tostring(id)
+    end
+    menu.ttmod_page = TTMOD_DETAILS_PAGE
     menu.ttmod_kind = 'details'
     menu.ttmod_id = id
     menu.ttmod_key = nil
     menu.align = 'left'
     menu.background = {}
     menu.Populate = function(self)
+        -- Re-find per run: in-place refreshes (toggle/adjust/pick return)
+        -- re-run this Populate against a refreshed ttmod_menu, and the
+        -- captured `m` would otherwise be the stale pre-change row.
+        m = Menu_Mods_Find(id) or m
         local h = Menu_Add(Header, nil, 'header_settings')
         setlabel(h, m.name)
         local ver = Menu_Add(ListButton, 'ver', 'label_OK', 'Menu_Mods_Noop()')
@@ -1566,11 +1611,34 @@ function Menu_Mods_Select(id)
         local en = Menu_Add(ListButton, 'enabled', 'label_OK',
             'Menu_Mods_Toggle("' .. cbquote(m.id) .. '")')
         setlabel(en, 'Enabled: ' .. st)
-        if m.config ~= nil then
-            for _, c in ipairs(m.config) do
+        if m.config ~= nil and #m.config > 0 then
+            -- Config rows paged like the mod list (fixed row budget):
+            -- pg from the menu tag, falling back to the global.
+            local pg = TTMOD_DETAILS_PAGE or 1
+            if type(self) == 'table' and self.ttmod_page ~= nil then
+                pg = self.ttmod_page
+            end
+            local total_pages = math.max(1, math.ceil(#m.config / TT_DETAILS_PAGE))
+            if pg < 1 then pg = 1 end
+            if pg > total_pages then pg = total_pages end
+            local first = (pg - 1) * TT_DETAILS_PAGE + 1
+            local last = first + TT_DETAILS_PAGE - 1
+            if last > #m.config then last = #m.config end
+            for i = first, last do
+                local c = m.config[i]
                 local row = Menu_Add(ListButton, 'cfg_' .. tostring(c.key), 'label_OK',
                     'Menu_Mods_Adjust("' .. cbquote(m.id) .. '","' .. cbquote(c.key) .. '")')
                 setlabel(row, tostring(c.label) .. ': ' .. tostring(c.value))
+            end
+            if pg > 1 then
+                local p = Menu_Add(ListButton, 'dprevpage', 'label_OK',
+                    'Menu_Mods_DetailsPage("prev")')
+                setlabel(p, '<< Previous')
+            end
+            if last < #m.config then
+                local p = Menu_Add(ListButton, 'dnextpage', 'label_OK',
+                    'Menu_Mods_DetailsPage("next")')
+                setlabel(p, 'Next >>')
             end
         end
         local hint = Menu_Add(ListButton, 'hint', 'label_OK', 'Menu_Mods_Noop()')
@@ -1812,17 +1880,37 @@ function Menu_Mods_SetColor(id, key, hex)
     end
     ttmod_menu_set_value(tostring(id), tostring(key), hex)
     mlog('color: set ' .. tostring(id) .. '.' .. tostring(key) .. '=' .. hex)
-    -- Pop TWICE: this runs on the picker, with the details screen under
-    -- it. One pop reveals the STALE details (built before the pick); the
-    -- second removes it, and Select pushes a fresh one (Select calls
-    -- ttmod_menu_refresh, so the new screen reads the just-written
-    -- value). Single-pop + push left BOTH details screens on the stack -
-    -- Back then walked a duplicate identical screen before the list
-    -- (part of the 2026-10-11 '3-4 presses' report). Toggle/EditString
-    -- need only one pop: they run ON the details screen itself.
+    -- Pop ONCE back to details and refresh it in place (details
+    -- Populate re-finds the mod, so it shows the picked value). The old
+    -- pop-twice + Select flashed the list screen; it stays only as the
+    -- fallback when the in-place refresh cannot land (single-pop +
+    -- push left duplicate details historically - never push here).
     Menu_Pop()
+    if Menu_Mods_RefreshDetails() then return end
     Menu_Pop()
     Menu_Mods_Select(id)
+end
+
+-- In-place details refresh after a value change: re-read ttmod_menu,
+-- then Menu_Refresh the live details menu. No pop/push - the old
+-- Menu_Pop()+Select flashed the list screen for a frame (2026-12-12).
+-- Returns true when the refresh landed; callers keep the pop+rebuild
+-- path as fallback. Global (not local) so EditString, defined earlier
+-- in the file, can call it at click time.
+function Menu_Mods_RefreshDetails()
+    ttmod_menu_refresh()
+    local cur_menu = nil
+    pcall(function()
+        if Menu_GetCurrentMenu ~= nil then cur_menu = Menu_GetCurrentMenu() end
+    end)
+    if cur_menu ~= nil and type(cur_menu) == 'table' and cur_menu.ttmod_kind == 'details' and
+        Menu_Refresh ~= nil then
+        if pcall(Menu_Refresh) then
+            mlog('details: refreshed in place')
+            return true
+        end
+    end
+    return false
 end
 
 function Menu_Mods_Toggle(id)
@@ -1833,6 +1921,7 @@ function Menu_Mods_Toggle(id)
     else
         ttmod_menu_set_enabled(tostring(id), '1')
     end
+    if Menu_Mods_RefreshDetails() then return end
     Menu_Pop()
     Menu_Mods_Select(id)
 end
@@ -1883,6 +1972,7 @@ function Menu_Mods_Adjust(id, key)
             break
         end
     end
+    if Menu_Mods_RefreshDetails() then return end
     Menu_Pop()
     Menu_Mods_Select(id)
 end
@@ -1895,12 +1985,12 @@ end
 -- names are logged by name so the next failure points at itself.
 do
     local want = { 'Menu_Mods', 'Menu_Mods_Show', 'Menu_Mods_Select',
-        'Menu_Mods_ListPage',
+        'Menu_Mods_ListPage', 'Menu_Mods_DetailsPage',
         'Menu_Mods_PickColor', 'Menu_Mods_Toggle', 'Menu_Mods_Adjust',
         'Menu_Mods_BackFromPicker', 'Menu_Mods_RowCount',
         'TTMOD_THEME_WIDGET', 'TTMOD_THEME_WRAP' }
     local have = { Menu_Mods, Menu_Mods_Show, Menu_Mods_Select,
-        Menu_Mods_ListPage,
+        Menu_Mods_ListPage, Menu_Mods_DetailsPage,
         Menu_Mods_PickColor, Menu_Mods_Toggle, Menu_Mods_Adjust,
         Menu_Mods_BackFromPicker, Menu_Mods_RowCount,
         TTMOD_THEME_WIDGET, TTMOD_THEME_WRAP }

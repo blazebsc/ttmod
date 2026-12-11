@@ -64,6 +64,23 @@ UI_ListButton.lua (decrypt+disasm pipeline below).
   state on the live menu table and call `Menu_Replace`-free
   `Menu_Refresh()` - re-runs Populate in place, zero stack change (see
   menu-theme.md; Populate must read per-show state off `self`).
+- PAGED SCREENS (2026-12-11/12): the engine renders a FIXED row count per
+  menu (~10 widgets proven); rows past it are added but never rendered.
+  Mod list pages 5/page, details pages 3 config rows/page (fixed rows eat
+  ~6), colour picker 6/page — all the same idiom: page on the menu table
+  (+ a bare global so rebuilds/reveals keep it), slice in Populate,
+  Prev/Next rows only where they apply, turns via retag +
+  `Menu_Refresh`. NAV CALLBACKS MUST BE PAGE-INDEPENDENT
+  (`Menu_Mods_ListPage("next")`): the engine reuses rows by id on refresh
+  and never updates their stored `Button - Command`, so a baked-in page
+  number goes stale forever (page 2's Next kept firing page 2).
+- VALUE CHANGES REFRESH IN PLACE (2026-12-12): Toggle/Adjust/EditString/
+  colour-pick returns call `Menu_Mods_RefreshDetails()` (re-read
+  `ttmod_menu`, then `Menu_Refresh` the live details menu) instead of
+  `Menu_Pop()`+`Select` — the pop revealed the list for a frame on every
+  change. Details `Populate` re-finds its mod per run so the refresh
+  shows fresh values. Pop+rebuild remains only as the refresh-failure
+  fallback.
 - Main menu build (Menu_Main.lua): `Menu_Create(ListMenu,'ui_menuMain',
   'ui_menuMain.scene')` (3 args), `menu.align='left'`, then Menu_Show.
 - Button labels (UI_ListButton.lua Initialize):
