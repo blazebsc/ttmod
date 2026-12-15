@@ -1,0 +1,114 @@
+---
+kind: research
+title: How other mod loaders work (BepInEx, MelonLoader, Fabric, NeoForge, UE4SS, SKSE/ASI) — and what TTMod already matches
+game: 'Minecraft: Story Mode'
+date: '2026-12-15'
+tags: [modloaders, bepinex, melonloader, fabric, neoforge, ue4ss, skse, asi-loader, comparison]
+---
+
+# Modloader comparison (researched 2026-12-15)
+
+Primary docs read: BepInEx docs (v5.4.21), MelonLoader README/wiki,
+Fabric `fabric.mod.json` spec, NeoForge modfiles docs, UE4SS README.
+ASI Loader / SKSE rows are from their well-known public designs.
+TTMod column is from `core/include/ttmod/manifest.hpp` + runtime as
+built. Purpose: steal the load-bearing ideas, skip the speculative
+ones (hook surface stays demand-driven per api-policy).
+
+## The matrix
+
+| | BepInEx (C#, Unity) | MelonLoader (C#, Unity) | Fabric (Java) | NeoForge (Java) | UE4SS (C++, UE) | TTMod (C++, Telltale) |
+|---|---|---|---|---|---|---|
+| **Install** | drop `BepInEx/` folder + doorstop proxy next to exe | proxy `version.dll` (renameable to winhttp/dinput8/…) + `MelonLoader/` folder | loader jar invoked by launcher; mods are jars in `mods/` | same jar model, FML-driven | proxy DLL zip extracted into `Binaries/Win64` | `dinput8.dll` + `ttmod_framework.dll` next to exe |
+| **Discovery** | scan `BepInEx/plugins/*.dll`, reflect attributes; no attribute = **silently ignored** | scan `Plugins/` (loader plugins) + `Mods/` (game mods), assembly metadata | scan `mods/*.jar` (+ nested jars), read `/fabric.mod.json` at jar root | scan jars, read `META-INF/neoforge.mods.toml` | `Mods/<name>/` folders; C++ mods are DLLs in the mod folder, Lua `main.lua`; presence of `enabled.txt` toggles | scan `mods/` zips + folders, `manifest.json` required; unknown fields rejected |
+| **Metadata** | attributes on the class: `[BepInPlugin(guid,name,semver)]` | assembly attributes: id/name/version/author/semver per Melon | `fabric.mod.json`: schemaVersion=1, id (2–64 chars), version (semver-ish) | `neoforge.mods.toml` + `gradle.properties` single-sourced at build | folder name is identity; loose `enabled.txt`; no manifest format | `manifest.json`: id, version, api, games[], arch, priority, enabled, runtimes, permissions, config[], entrypoints, plugin, files{}, depends[], conflicts[] |
+| **Entrypoints** | class `BaseUnityPlugin` (MonoBehaviour: Awake/Start/Update…); all plugin classes instantiable | `MelonMod`/`MelonPlugin` subclasses, `OnInitializeMelon`, priority field | `entrypoints.main/client/server` ordered phases; any number of classes/methods per point | single `@Mod` class, one public ctor with injectable args (event bus, container, dist) | Lua `main.lua` per mod; C++ `on_load` mod class registered in code | manifest `entrypoints{lua,luau,game}` + native plugin exports; phase order is ours (plugins → scripts), not declared per-mod |
+| **Dependencies** | `[BepInDependency(guid, flags, range)]`: hard = skip+error, soft = load anyway; node-semver ranges (`~1.2`) | semver ranges on Melon attributes; Melons declare `dependencies` with optional flag | `depends` (missing = **crash**), `recommends` (warn), `suggests` (metadata), `breaks` (crash), `conflicts` (warn); value = range or array-or-ranges; `*` = any | `[[dependencies]]` type=required/optional/incompatible/discouraged, `versionRange` (Maven ranges), `ordering` BEFORE/AFTER/NONE, `side`, user-facing `reason` | none (manual `mods.txt` order is the load order) | `depends[{id, constraint}]` hard-only + `conflicts[]`; constraints support `>=` (bare), `<=`, `<`; resolution = topological, blocked mods reported in menu, game still loads |
+| **Load order** | dependency-sorted chainloader; cycles error | `loadmodeplugins/loadmodemods` (mode + priorities) | dependency graph; entrypoint phases ordered main→client/server | dependency graph honoring BEFORE/AFTER; cycle = crash (documented) | explicit `mods.txt` list wins; env paths reversed-PATH priority | topological (deps first), then manifest `priority`, then id; blocked mods appended last |
+| **Duplicate ids** | GUID dedup — "absolutely must be unique", rename breaks dependents | id dedup with priority/loadmode arbitration | `provides[]` aliases count as present → competing mod not loaded | duplicate mod id prevents load | folder-name collision on filesystem | **all instances rejected** (explicit policy) |
+| **Patching** | Harmony runtime patching + MonoMod + Cecil in-memory preloader patchers (separate early phase) | HarmonyX built in; plugins run before mods | Mixin configs declared in metadata; Sponge Mixin apply-time | Mixins + access transformers declared in metadata | direct C++ SDK on reflected UObject system; AOB scans per game config | demand-driven detours only; script API + archive overrides; no general patch framework (deliberate) |
+| **Config** | `ConfigFile` binds: `Config.Bind<T>(section,key,default)` → per-plugin `.cfg` | `MelonPreferences` (toml) + per-ML `Loader.cfg`; every config key mirrors a launch flag | none in loader (Cloth Config ecosystem) | code-defined config specs per mod (common/client/server files) | per-mod ini-ish files by convention | **schema in manifest** (`config[]` typed options) rendered by the in-game menu; values in `config/*.json` — ahead of BepInEx/Fabric here |
+| **Logging** | per-plugin `ManualLogSource`; BepInEx console + `LogOutput.log` | `MelonLogger` per mod; `MelonLoader/Logs/` rotating (max 10) | game loggers by mod id | FML logger per mod container | UE log + own output | single `ttmod.log` with per-mod tags (`menumods-lua:`, `diag|…` telemetry) |
+| **Safe mode** | remove/rename folder (launch flag in newer forks) | `--no-mods` and every Loader.cfg key has a `--melonloader.*` CLI twin | n/a (launcher profiles) | n/a | `--disable-ue4ss` launch arg, no uninstall needed | `TTMOD_SAFE_MODE=1` / `config/safe-mode` ✓ parity |
+| **Env gating** | `[BepInProcess(exe)]` per-game filter | per-game support modules | `environment: client/server/*` | `side: CLIENT/SERVER/BOTH` + `dist` param | per-game custom configs (AOB sets) | `games[]` (game:season) + `arch` ✓ parity |
+| **Updates** | managers (r2modman/Gale) via Thunderstore | same | Modrinth app ecosystem | Modrinth/CurseForge | manual zip swap; `--ue4ss-path` for testing builds | none yet (catalog.json in mcsm-mods is the seed) |
+| **Templates** | `dotnet new bepinex5plugin` official templates, PluginInfo generated from csproj | example repos (TestPlugin/TestMod) | Loom gradle template (MDK-style) | MDK with single-sourced properties | zDEV zip for devs | `examples/` in-repo (hello-lua etc.), no generator |
+
+## C++-specific notes
+
+- **UE4SS** is the closest cousin: proxy-DLL install, Lua-first mods,
+  C++ API second, per-game config packs because AOBs drift per build.
+  Its `mods.txt` explicit-order + `enabled.txt` toggle is the
+  filesystem-native version of our mods.json/in-menu toggles.
+  `--disable-ue4ss`/`UE4SS_MODS_PATHS` show the value of launch-time
+  overrides that need no reinstall. Its weakness (also ours if we're
+  careless): no metadata ⇒ no dependency/conflict intelligence.
+- **Ultimate ASI Loader** is the minimalist pole: drop `<anything>.asi`
+  next to the exe (or `scripts/`), filename order = load order, no
+  manifest, no versions, no conflicts. Fine for 3 mods, falls over at
+  30. TTMod's manifest-first design is the deliberate opposite bet.
+- **SKSE** shows the strict-gate pole: plugins handshake via
+  `SKSEPlugin_Query` (exact runtime-version match required, else the
+  plugin refuses) then `SKSEPlugin_Load`. Our profile check
+  (`mcsm1_pc_x86 status=supported`, idles otherwise) is the same
+  doctrine. SKSE also has a messaging interface between plugins —
+  the typed version of our `ttmod.native`/`ttmod.mods.get` sharing.
+
+## What TTMod already matches or beats
+
+- Manifest-first metadata with validation (unknown fields rejected)
+  — Fabric/NeoForge class; BepInEx/Melon encode metadata in code,
+  which silently ignores malformed mods instead of reporting them.
+- depends + version constraints + conflicts + topological order with
+  graceful blocked-mod reporting (Fabric/NeoForge *crash* on missing
+  deps; we degrade and explain in-menu — better for this audience).
+- Typed config schema rendered in-game (beats BepInEx binds and
+  Fabric's no-config stance for non-programmer users).
+- Safe mode, env gating (`games`/`arch`), priority, duplicate
+  rejection, per-mod telemetry tags.
+
+## Gaps worth closing (demand-driven, cheapest first)
+
+1. **Soft dependencies** — Fabric `recommends` / BepInEx soft flag /
+   NeoForge `optional`: a mod that works better with another present
+   but doesn't require it. Today `depends` is hard-only; adding an
+   optional form is a manifest-field + resolver-warning change, and
+   the menu can show "recommended mod missing" without blocking.
+2. **Relationship reasons** — NeoForge's user-facing `reason` string
+   on dependencies/conflicts. Our Blocked rows could quote it.
+   Trivial manifest addition.
+3. **Presentation metadata** — `license`, `authors`, `homepage`,
+   `icon` (Fabric/NeoForge/Thunderstore all carry these; managers
+   and catalogs need them). Optional fields, no behavior change.
+   mcsm-mods `catalog.json` already anticipates name/version/etc.
+4. **Entrypoint phases as contract** — leaders expose ordered
+   phases (main→client, plugins→mods, preloader patches before
+   everything). Ours exist de facto (probe install order, plugin
+   init, script init) but aren't documented as a mod-facing
+   contract. Documenting costs nothing; changing order is the risk.
+5. **Inter-mod API discovery** — Fabric entrypoint lookup across
+   mods is how libraries expose APIs. Ours (`ttmod.mods.get`,
+   `ttmod.native.*`) works but is untyped string space. A declared
+   `provides`-style API name + version would let library mods exist
+   properly (e.g. a future shared skin library). Demand-driven:
+   build when the second consumer appears.
+6. **Update metadata** — NeoForge `updateJSONURL` pattern maps
+   1:1 onto mcsm-mods `catalog.json` (id/version/url/sha256 already
+   shaped for it). Loader-side check stays out (offline doctrine);
+   managers consume the catalog instead.
+7. **Mod template generator** — BepInEx templates / MDKs lower the
+   first-mod cliff more than any runtime feature. Ours today:
+   copy an `examples/` folder. A tiny `tools/new-mod` script
+   (like the skin-converter ride-along pattern) fits the
+   make-modding-easy goal directly.
+
+## Deliberate non-goals (confirmed by comparison)
+
+- **General patch framework** (Harmony/Mixin analogues): leaders
+  need it because their games expose code; MCSM mods so far need
+  hooks at a handful of sites. Policy stays demand-driven.
+- **Crash-on-missing-dependency doctrine**: wrong audience. Blocked
+  rows with reasons are the TTMod answer.
+- **Filename-order loading** (ASI/UE4SS `mods.txt`): manual order
+  lists don't scale past a handful of mods and can't express
+  conflicts. Topological + priority already covers the need.
