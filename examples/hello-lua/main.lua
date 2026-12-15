@@ -18,3 +18,10 @@ ttmod.log.info('mods.get self enabled=' .. tostring(me.enabled) .. ' packaged=' 
 local gs = ttmod.game.state()
 ttmod.log.info('game.state archives=' .. gs.archives .. ' resdesc=' .. gs.resdesc)
 ttmod.log.warn('hello-lua warn-level proof')
+-- ttmod.ui.queue: run a chunk on the game's Lua states at the next
+-- script load (needs the game.lua permission). The proof reports
+-- whether Menu_Main_Play exists on the state that drains it.
+ttmod.ui.queue("if ttmod_menu_log then ttmod_menu_log(Menu_Main_Play and 'ui.queue proof: Play fn present' or 'ui.queue proof: no Play fn') end")
+-- ttmod.fs: own-mod-dir file write + read back (filesystem.* permissions).
+ttmod.fs.write('data.txt', 'hello from hello-lua')
+ttmod.log.info('fs readback=' .. ttmod.fs.read('data.txt'))

@@ -94,7 +94,17 @@ writes are invisible to other mods, `ttmod.*` is shared.
   `ttmod.game.state()` → passive observed-state snapshot `{episodes,
   archives, resdesc, saves, others, save_dir}` (same tracker the plugin
   ABI reads; counters are whatever had been observed by call time) -
-  **gated** on `"game.read"`. Memory is capped at 256MB per VM
+  **gated** on `"game.read"`;
+  `ttmod.ui.queue(source)` → queue a Lua chunk into the **game's** Lua
+  states (the native `queue_ui_chunk` bridge; drains at the next script
+  load per state, replayed on captured states - a chunk can only touch
+  globals that exist on the state that drains it) - **gated** on
+  `"game.lua"` (telltale-lua-class power);
+  `ttmod.fs.read(rel)` / `ttmod.fs.write(rel, data)` → files inside the
+  **calling mod's own** effective dir only (relative paths validated by
+  core rules, 1MiB caps, parent dirs auto-created on write) -
+  **gated** on `"filesystem.read"` / `"filesystem.write"`.
+  Memory is capped at 256MB per VM
   (approximate check at budget cadence); instruction budget
   is the backend default. Mod identity/schema for all of the above
   comes from the owner's prepared `ModPlan`, not the menu store.
@@ -121,6 +131,9 @@ Script mods are live, not claimed. `ttmod.config.get/set` confirmed
 in-game 2026-12-11 (hello-lua: default 3 → set 4 → persisted
 `config/hello.lua.json`); `get_all`/`mods.get`/`game.state`/`log.warn`
 confirmed same day (plan-sourced rows, persisted across launches).
+`ttmod.fs.read/write` confirmed same day (own-dir write + readback);
+`ttmod.ui.queue` confirmed draining on game states (target-global
+presence is drain-state-dependent).
 
 ## Mixed-runtime mods (PR 33)
 

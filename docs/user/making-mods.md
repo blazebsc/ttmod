@@ -90,7 +90,10 @@ Available today: `ttmod.log.info/warn/error(msg)` (logs `scripts: <msg>`),
 `set(key, value)` (your own mod's config, schema-validated and persisted —
 see the settings section below), `ttmod.mods.list()` / `mods.get(id)`, and
 `ttmod.game.state()` (observed archive/episode counters; needs
-`"game.read"`) — `mods.*` needs
+`"game.read"`), `ttmod.ui.queue(chunk)` (run Lua on the game's own
+states; needs `"game.lua"`), and `ttmod.fs.read(rel)` /
+`fs.write(rel, data)` (files inside your own mod folder; needs
+`"filesystem.read"` / `"filesystem.write"`) — `mods.*` needs
 `"permissions": ["mods.read"]` in your manifest, else the call fails
 with `mods.read not granted`. Sandbox: base/table/string/math/utf8
 only — no `os`, `io`, `package`, `debug`, file loading. Memory capped

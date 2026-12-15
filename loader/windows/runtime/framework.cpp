@@ -24,6 +24,9 @@
 #include "script/lua/lua_vm.hpp"
 #include "script/luau/luau_vm.hpp"
 #include "ttmod/modconfig.hpp"
+#include "ttmod/validate.hpp"
+#include "ttmod/uiqueue.hpp"
+#include <filesystem>
 #include "ttmod/modstate.hpp"
 #include "ttmod/modplan.hpp"
 #include "ttmod/runtime_owner.hpp"
@@ -719,6 +722,73 @@ static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
             ttmod::Error{"config", path, ttmod::errcat::kIO, "cannot write config file"});
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
 }
+// ttmod.ui.queue(source): queue a Lua chunk into the GAME's Lua states
+// (same bridge drain native plugins use via queue_ui_chunk). Gated on
+// the game.lua permission - this is telltale-lua-class power.
+static ttmod::Result<ttmod::Value> script_ui_queue(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::GameLua))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"ui", "queue", ttmod::errcat::kType, "game.lua not granted"});
+    std::string code = c.arg_str(0);
+    if (code.empty() || code.size() > 65536)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"ui", "queue", ttmod::errcat::kRange, "chunk empty or over 64KiB"});
+    if (!ttmod::uiqueue_push(code))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"ui", "queue", ttmod::errcat::kRange, "ui queue full (chunk dropped)"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
+}
+// Caller's effective mod dir (load_order only - scripts only run for
+// loadable mods). Empty when unknown/outside an entrypoint run.
+static std::string caller_mod_dir() {
+    std::string id = ttmod::caller_mod_id();
+    if (id.empty() || !g_script_owner) return "";
+    auto parsed = ttmod::ModId::parse(id);
+    if (!parsed.ok()) return "";
+    const ttmod::LoadedMod* m = g_script_owner->plan().find(parsed.value());
+    return m ? m->dir : std::string();
+}
+// ttmod.fs.read(rel) / write(rel, data): files inside the CALLING mod's
+// own effective dir only (unpacked mods: their folder; packaged mods:
+// their cache dir). Relative paths validated by core rules (no escape,
+// no absolute/drive); 1MiB caps. Gated filesystem.read/write.
+static ttmod::Result<ttmod::Value> script_fs_read(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::FilesystemRead))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", "read", ttmod::errcat::kType, "filesystem.read not granted"});
+    std::string dir = caller_mod_dir();
+    if (dir.empty())
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", "read", ttmod::errcat::kType, "no caller context (own dir only)"});
+    auto rel = ttmod::validate_mod_relative_path(c.arg_str(0));
+    if (!rel.ok()) return ttmod::Result<ttmod::Value>::fail(rel.error());
+    auto data = ttmod::file_io::read_file_bounded(dir + "/" + rel.value(), 1u << 20);
+    if (!data.ok()) return ttmod::Result<ttmod::Value>::fail(data.error());
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::string(data.value()));
+}
+static ttmod::Result<ttmod::Value> script_fs_write(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::FilesystemWrite))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", "write", ttmod::errcat::kType, "filesystem.write not granted"});
+    std::string dir = caller_mod_dir();
+    if (dir.empty())
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", "write", ttmod::errcat::kType, "no caller context (own dir only)"});
+    auto rel = ttmod::validate_mod_relative_path(c.arg_str(0));
+    if (!rel.ok()) return ttmod::Result<ttmod::Value>::fail(rel.error());
+    std::string data = c.arg_str(1);
+    if (data.size() > (1u << 20))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", "write", ttmod::errcat::kRange, "data over 1MiB"});
+    std::string path = dir + "/" + rel.value();
+    std::error_code ec;
+    std::filesystem::path parent = std::filesystem::path(path).parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent, ec);
+    if (!ttmod::file_io::write_file_atomic(path, data))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"fs", path, ttmod::errcat::kIO, "cannot write file"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
+}
 static const ttmod::BindingDesc kScriptBindings[] = {
     {"log", "info", &script_log_info, 1, 1},
     {"log", "warn", &script_log_warn, 1, 1},
@@ -730,6 +800,9 @@ static const ttmod::BindingDesc kScriptBindings[] = {
     {"config", "get_all", &script_config_get_all, 0, 0},
     {"config", "set", &script_config_set, 2, 2},
     {"game", "state", &script_game_state, 0, 0},
+    {"ui", "queue", &script_ui_queue, 1, 1},
+    {"fs", "read", &script_fs_read, 1, 1},
+    {"fs", "write", &script_fs_write, 2, 2},
 };
 
 // PR 30 wiring: replace the owner's Null placeholder with a real Lua VM
