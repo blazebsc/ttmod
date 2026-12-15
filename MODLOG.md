@@ -65,6 +65,20 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   Python SDK, and the second launch loaded it (Valid mods 16→17, no
   re-conversion). Test artifacts removed from the install afterwards.
 
+## 2026-12-16 external tools: Cutscene Editor + BoundBreaker inspected
+
+- Full write-up: `docs/research/cutscene-editor-boundbreaker.md`.
+  Both are resdesc resource-set mods (priorities 950–1210) with
+  patched stock scripts + new loose scripts; neither converts under
+  the new foreign auto-import (custom archive names, resdesc outside
+  payload set — dry-run 0/2). Probe: `files{}` loose serving does NOT
+  satisfy engine `require` (`Couldn't read file`) for a bare new
+  path. No licenses on either → local-use only, nothing vendored.
+  BoundBreaker trainer↔mod uses Documents text files (Proton prefix
+  path caveat). Supporting resdesc packages properly = demand-driven
+  future work (splice stock entries + resdesc registration hook or
+  managed loose install).
+
 ## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
 
 - The offline recipe (docs/research/telltale-engine.md "Boot resource
