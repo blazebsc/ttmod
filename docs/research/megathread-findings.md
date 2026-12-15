@@ -349,6 +349,48 @@ Notable because it proves several things we care about:
   jailbreak-free iOS install method. **Aster** — archived iOS S1+S2
   episodes. **John** — dumped iOS S2 episodes (anonymous).
 
+## Online modding landscape (researched 2026-12-15)
+
+What exists today for skin/texture modding, and the gap:
+
+- **uMod runtime swapping** — the current "easy" route. GameBanana
+  tutorial 19324 (CourageReborn, "MCSM: uMod Texture Modding Guide")
+  plus his **Jesse Skin Pack** (mod 629640): install uMod
+  (`uMod_alpha_v2_r53`), DX9 legacy runtime, run as admin, launch the
+  game *through* uMod (windowed/borderless for the overlay), then
+  load a texture-package zip in the uMod GUI; textures swap live.
+  Same guide covers extracting textures hotkey-by-hotkey. Fragile
+  corners: DX9-only hook, fullscreen blocks the overlay, Discord/
+  Steam overlay conflicts, occasional crash-on-apply (relaunch
+  through uMod fixes).
+- **Model/prop swapping (2017 Steam guides)** — MISTENHEIMER's guides
+  (S1 544036100; S2 1108435036, since removed/incompatible):
+  ttarchext with a hardcoded Blowfish key extracted, rename e.g.
+  `skM1_jack.prop` → `skM1_jesse201.prop`, drop loose into
+  `archives/`. Destructive and brittle — a 2024 commenter (Palexite)
+  notes props aren't models: real meshes are `.d3dmesh` inside
+  `_txmesh.ttarch2`, textures are `.d3dtx` needing a converter or
+  the game crashes; swapping props breaks free-walks/interactions.
+- **Nexus**: an S2 game page exists
+  (nexusmods.com/minecraftstorymodeseasontwo) with a small mod list;
+  no established S1 page found (site blocks scrapers, search-index
+  hit shows S2 mods page 2).
+- **PlanetMinecraft "Jesse skin"** is a Minecraft Java Custom Player
+  Models skin — not MCSM texture replacement at all (a common dead
+  end for people searching "jesse skin").
+- **The gap**: nobody ships a Java-skin → Jesse converter, and no
+  guide accounts for the eight-archive shadow chain (patch archives
+  silently override a base-only swap — the trap we hit). Existing
+  routes are either a fragile runtime hook (uMod) or manual/destructive
+  archive surgery with hex keys.
+- **Our answer (built 2026-12-15)**: `tools/skin-converter/` —
+  drag-a-PNG-onto-`convert-skin.bat` on Windows; Python-stdlib-only
+  converter (vendored MIT mcsm-sdk for .ttarch2) maps a 64×64 Java
+  skin's torso/arms/legs onto Jesse's atlas, rebuilds all eight
+  archives, and emits a ready TTMod mod folder. Output verified
+  byte-identical to the texture already proven in-game. v1 limits:
+  Male A slot, body only (head UVs future work), modern 64×64 skins.
+
 ## TTMod implications (ordered)
 
 1. **Android patched bundle (.apks v2.0.1) is the expansion recon
