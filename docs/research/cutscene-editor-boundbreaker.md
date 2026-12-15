@@ -75,15 +75,22 @@ decrypts; resdesc files decrypt to plain source).
   names never match stock archive filenames (whole-archive branch
   misses) and resdesc `.lua` is outside the payload set; dry-run on
   the BoundBreaker zip = `0/2 matched`.
-- Probe (scratch mod, removed after): `files{"BoundBreaker.lua": …}`
+- Probes (scratch mods, removed after): `files{"BoundBreaker.lua": …}`
   + telltale entrypoint `pcall(require,"BoundBreaker.lua")` →
   indexed fine but engine require failed `Couldn't read file:
-  BoundBreaker.lua`. The `archives/BoundBreaker.lua` key variant was
-  inconclusive (entrypoint queued, siblings ran, probe never
-  reported, no BB state files). So new loose scripts are **not**
-  reliably servable via `files{}` today — the missing piece is
-  resource-set registration, which happens from loose resdesc files
-  in `archives/` at engine boot, before TTMod can feed them.
+  BoundBreaker.lua`. Follow-up with a harmless chunk (`LIP.lua`)
+  under both `LIP.lua` and `archives/LIP.lua` keys and
+  `TTMOD_RESOLVE_VERBOSE=1`: across 3 launches the entrypoint
+  demonstrably ran (menu-replay errors logged), yet **no**
+  `CreateFileW` resolve attempt for the loose script ever occurred
+  (436 resolve lines, none for LIP). Engine `require` resolves
+  through registered resource sets (archive VFS), never reaching a
+  loose-file open for new scripts — so new loose scripts are **not**
+  servable via `files{}`; the missing piece is resource-set
+  registration, which happens from loose resdesc files in
+  `archives/` at engine boot, before TTMod can feed them.
+  (Probe mechanics note: menu-state Lua has no `pcall`/`type`/
+  `tostring` — entrypoint probes must report via literals + io.)
 - Viable conversion shapes if ever wanted (demand-driven, per
   api-policy): (a) splice patched stock entries (Menu_Main/
   DirectControl/episode scripts) into rebuilt stock archives — our
