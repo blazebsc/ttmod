@@ -152,11 +152,15 @@ S1 v1.0.0 `.mod` samples via the site's fastcloud links):
   Debug Menu mod adds its Config row that way).
 - **Not TTMod-compatible as-is**: different manifest field
   (`game` singular vs our `games[]`), no entrypoints convention
-  (loader runs `lua/*.lua`), different API namespace. A TTMod→Android
-  shim (wrapper mod providing `ttmod.*` over `MCSM.*`) or a converter
-  tool is the bridge; the patched-bundle `.apks` recon (still
-  downloading) will show where core.lua lives and how `resources/`
-  payloads are installed.
+  (loader runs `lua/*.lua`), different API namespace. **Converter
+  built 2026-12-15** (`mcsm-mods/tools/ttmod_to_android.py`): wraps
+  TTMod lua mods in a `ttmod.*`→`MCSM.*` shim (log/mods/version
+  mapped; config in-memory — no persistence API in samples;
+  ui/fs/native hard-error stubs), maps `files{}` payloads to a
+  generated `_resdesc` resource set; hello-lua + resource fixture
+  verified offline (structure + Lua syntax). On-device acceptance
+  untested — patched-bundle `.apks` recon (still downloading) will
+  show where core.lua lives and how `resources/` payloads install.
 
 ### iOS
 
