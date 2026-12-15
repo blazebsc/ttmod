@@ -236,7 +236,12 @@ body-only in-game-proven texture plus this head mapping; head
 mapping then confirmed in-game 2026-12-15 (Java-skin blue eyes,
 skin tone and hair fringe on the Male A model; default-expression
 mouth still Jesse's teeth — mouth variants not yet mapped).
-Canonical
+Female mapping (same day): FemaleA texture uses a 272-byte header
+(pixel offset = u32@4 + 92, varies per texture — MaleA 270, MaleB
+266); body-job origins identical to Male; female UV table (730 px)
+from skM1_jesseFemale_{head,eyes,mouthDefault,brows,hair} meshes.
+**Female A confirmed in-game 2026-12-15** (screenshot: Java-skin
+body/face on the Female A model). Canonical
 home: github.com/blazebsc/mcsm-mods `tools/skin-converter/`
 (drag-drop `convert-skin.bat`, stdlib-only Python, vendored MIT
 mcsm-sdk). Limits: Male meshes only, default-expression mouth.
