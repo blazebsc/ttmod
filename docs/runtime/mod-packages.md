@@ -41,6 +41,42 @@ Order: id-sorted, deterministic. State (`config/mods.json`) applies
 before depends/conflicts. Every decision logged
 (`[TTMod] Skipped: id: reason`).
 
+## Foreign loose-file auto-import (GameBanana/Nexus zips)
+
+A `.zip` dropped into `mods/` that is **not** a TTMod package (no root
+`manifest.json`) but carries loose game payloads (`.ttarch2`, `.d3dtx`,
+`.d3dmesh`, `.skl`, `.prop` — the classic "drop these files in
+`archives/`" mod shape) is converted automatically at launch by
+`import_foreign_mods()` (background thread, after safe-mode gate):
+
+- Every game archive carrying a payload's entry name (case-insensitive)
+  is rebuilt from the player's own copy with the payload swapped in
+  (streaming splice; container kind preserved TTCZ/TTCN; TTCE/Oodle
+  archives are skipped and stay stock). Whole-`.ttarch2` payloads copy
+  through. Unmatched payloads are logged by name.
+- Output is a normal unpacked mod at `mods/<sanitized-id>/`
+  (manifest `files{}` overrides). It loads from the **next** launch —
+  discovery for the current launch already ran; the log line says
+  "restart the game to load it". From then on it toggles in the Mods
+  menu like any mod; deleting the folder (or the source zip + folder)
+  removes it.
+- Idempotent: `.ttmod-imported` stamp (zip size+mtime) inside the
+  converted folder; unchanged zips are skipped, a replaced zip is
+  reconverted. No-match packs leave a marker under
+  `mods/.ttmod-imported/` so they are not rescanned every launch.
+- Not auto-imported: `.lua` script payloads (unattended script
+  replacement is a different trust decision), PNG/uMod packs (use
+  `umod_to_ttmod.py`), Android `.mod` zips. Manual control:
+  `loose_to_ttmod.py` in mcsm-mods.
+- Opt out: `TTMOD_NO_FOREIGN_IMPORT=1` or `config/no-foreign-import[.txt]`.
+  Safe mode also skips it.
+- Converted archives are generated locally from the player's game
+  files; the source mod's redistribution terms still apply (the
+  generated manifest description says so).
+
+Unit-tested against synthetic TTCZ/TTCN fixtures built by an
+independent reader/writer (`tests/fixtures/foreign/`).
+
 ## Cache (`ttmod/cache/<id>/`, framework-owned)
 Validated packages extract here when new/changed (size+mtime marker); stale
 entries removed when the source vanishes (disabled counts as vanished and

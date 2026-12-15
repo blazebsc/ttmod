@@ -31,6 +31,7 @@
 #include "ttmod/uiqueue.hpp"
 #include <filesystem>
 #include "ttmod/modstate.hpp"
+#include "ttmod/foreign_import.hpp"
 #include "ttmod/modplan.hpp"
 #include "ttmod/runtime_owner.hpp"
 #include "events.hpp"
@@ -540,6 +541,35 @@ static void start_update_check(const InitCtx& ctx) {
     }).detach();
 }
 
+// Foreign loose-file mod auto-import: a GameBanana/Nexus .zip dropped in
+// mods/ (no root manifest.json, loose .d3dtx/.d3dmesh payloads) is
+// converted in the background into a regular TTMod mod folder. Discovery
+// for THIS launch already ran, so the converted mod loads from the next
+// launch - the log line says so. Safe mode skips it (third-party mods
+// inert means no new third-party content materializes either). Opt out:
+// TTMOD_NO_FOREIGN_IMPORT=1 or config/no-foreign-import[.txt].
+static void start_foreign_import(const InitCtx& ctx) {
+    if (ctx.safe_mode) return;
+    char env[8] = {};
+    if (GetEnvironmentVariableA("TTMOD_NO_FOREIGN_IMPORT", env, sizeof env) > 0) return;
+    if (GetFileAttributesA(ttmod_win::join(ctx.gamedir, "config\\no-foreign-import").c_str()) !=
+        INVALID_FILE_ATTRIBUTES)
+        return;
+    if (GetFileAttributesA(ttmod_win::join(ctx.gamedir, "config\\no-foreign-import.txt").c_str()) !=
+        INVALID_FILE_ATTRIBUTES)
+        return;
+    std::string logpath = ctx.logpath;
+    std::string mods_dir = ttmod_win::join(ctx.gamedir, "mods");
+    std::string archives_dir = ttmod_win::join(ctx.gamedir, "archives");
+    std::thread([logpath, mods_dir, archives_dir]() {
+        auto report = ttmod::import_foreign_mods(mods_dir, archives_dir);
+        if (report.log.empty()) return;
+        ttmod::Logger lg;
+        if (!lg.open(logpath)) return;
+        for (auto& line : report.log) lg.info("[TTMod] foreign-import: " + line);
+    }).detach();
+}
+
 static void init_menu(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
     ttmod_win::menumods_init(ctx.gamedir.c_str(), ctx.logpath.c_str(), owner);
     ttmod_win::stage(ctx.logpath.c_str(), "init thread done (mods+plugins ready)");
@@ -966,6 +996,7 @@ static DWORD WINAPI InitThread(LPVOID self) {
     read_modstate(ctx);
     discover_mods(ctx);
     safe_mode_gate(ctx);
+    start_foreign_import(ctx); // background; converted mods load next launch
     sync_cache(ctx);
     build_plan(ctx);
 

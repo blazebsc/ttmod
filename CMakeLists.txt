@@ -39,6 +39,7 @@ set(TTMOD_CORE_SRCS
   core/src/discovery.cpp
   core/src/cache.cpp
   core/src/ttarch.cpp
+  core/src/foreign_import.cpp
   core/src/logmap.cpp
   core/src/lua_bridge.cpp
   core/src/modconfig.cpp
@@ -139,6 +140,10 @@ target_link_libraries(test_package PRIVATE miniz)
 ttmod_add_unit_test(modstate tests/unit/test_modstate.cpp)
 
 ttmod_add_unit_test(discovery tests/unit/test_discovery.cpp)
+
+ttmod_add_unit_test(foreign_import tests/unit/test_foreign_import.cpp)
+set_tests_properties(foreign_import PROPERTIES ENVIRONMENT
+  "TTMOD_FOREIGN_FIXTURES=${CMAKE_SOURCE_DIR}/tests/fixtures/foreign")
 
 ttmod_add_unit_test(cache tests/unit/test_cache.cpp)
 

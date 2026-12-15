@@ -50,6 +50,15 @@ case). The log agrees: `logs/ttmod.log` starts with
 Drop a `.zip` file (or an unpacked mod folder with `manifest.json`) into
 `mods/` and launch the game. No commands needed.
 
+**Old GameBanana/Nexus mods work too.** Those usually ship as loose game
+files (`.d3dmesh`, `.d3dtx`, whole `.ttarch2`) meant to be copied into
+the game's `archives/` folder. Don't do that — just drop the `.zip` in
+`mods/` instead. On launch TTMod spots it isn't a TTMod package,
+converts it in the background (one `foreign-import` line per zip in
+`logs/ttmod.log`), and from the **next** launch it behaves like any
+other mod (toggle it in the Mods menu; delete its folder to remove).
+Check the original mod page's terms before sharing anything.
+
 **Want your own Minecraft skin on Jesse?** You don't edit game files:
 the [skin converter](https://github.com/blazebsc/mcsm-mods/tree/master/tools/skin-converter)
 turns a 64×64 Java skin PNG into a ready mod (drag the PNG onto

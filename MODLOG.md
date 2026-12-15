@@ -35,6 +35,36 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   resource overrides, in-game Mods menu (list → details → config rows),
   config-driven label tinting.
 
+## 2026-12-16 foreign loose-file auto-import (GameBanana/Nexus zips)
+
+- `core/src/foreign_import.cpp`: a non-TTMod `.zip` in `mods/` carrying
+  loose payloads (`.ttarch2/.d3dtx/.d3dmesh/.skl/.prop`) converts at
+  launch (background thread after the safe-mode gate; opt-out
+  `TTMOD_NO_FOREIGN_IMPORT` / `config/no-foreign-import[.txt]`) into an
+  unpacked mod at `mods/<sanitized-id>/`: payloads swapped by entry
+  name (case-insensitive) into rebuilt copies of the player's game
+  archives. Loads next launch (discovery already ran; log says so).
+- Streaming splice generalises skip-intro's container code: retail
+  MCSM1 PC archives are all TTCZ/TTCN (122+52 on this install, zero
+  TTCE), so no Blowfish needed. Row table patched (offset/size/preload
+  preserved otherwise), gaps+tail copied verbatim, entries streamed in
+  offset order (rows are shuffled vs data order — verified).
+- New `ttmod/ttarch.hpp` reader API (`ttarch_inspect/read_inner/
+  read_entry`) shared by the splice + tests; writer conventions match
+  the Python SDK (window-stored-raw rule, last-window zero pad).
+- Idempotence via `.ttmod-imported` stamp (zip size+mtime); no-match
+  packs get a `mods/.ttmod-imported/<id>.failed` marker. `.lua` and
+  PNG/uMod payloads deliberately not auto-imported.
+- Verified: unit test (`foreign_import`, synthetic fixtures from the
+  Python SDK) + cross-read of C++ output by the Python SDK; native
+  suite 41/41; win32 build + PE gate. **In-game confirmed 2026-12-16**:
+  a test zip (byte-identical `ui_textBoot.prop` payload) dropped in
+  `mods/` converted on launch (`foreign-import: ... 'foreigntest' (1
+  archive(s): MCSM_pc_Boot_data.ttarch2) - restart the game`), the
+  rebuilt archive cross-verified entry-identical (38/38) via the
+  Python SDK, and the second launch loaded it (Valid mods 16→17, no
+  re-conversion). Test artifacts removed from the install afterwards.
+
 ## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
 
 - The offline recipe (docs/research/telltale-engine.md "Boot resource
