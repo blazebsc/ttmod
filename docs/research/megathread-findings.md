@@ -364,6 +364,36 @@ Notable because it proves several things we care about:
    Switch 2 homebrew (nonexistent), native macOS S1 (32-bit dead end),
    UWP under Wine (explicitly won't run — different lineage).
 
+## iOS recon (IPAs downloaded 2026-12-15)
+
+Both base IPAs finished downloading (Episodes zips for both seasons
+were still in flight). Unzipped and inspected locally:
+
+- **S1 `MCSM-1.7.0.ipa`** (953 MB, 1115 MB uncompressed): single app
+  `Payload/GameApp.app`, executable `GameApp` is a **fat Mach-O
+  (armv7 + arm64 slices)**, 50 MB. Info.plist: version 1.7,
+  MinimumOSVersion **7.1**, capabilities = front-facing-camera only.
+  80 `.ttarch2` archives under `GameApp.app/Archives/` with the
+  `MCSM_ios_…` naming (e.g. `MCSM_ios_Menu_txmesh.ttarch2` — same
+  container family as PC, ios_ prefix). **This dump is pre-injected**:
+  `Frameworks/` carries `ScaleHook.dylib`, `Cycript.dylib`, and
+  `CydiaSubstrate.framework`, and the executable has linked strings
+  for `@executable_path/…ScaleHook`/`Cycript` — i.e. a jailbreak-device
+  dump with tweak injection baked in, useful as proof of the mechanism.
+- **S2 `MCSM-S2-v1.6.ipa`** (1.2 GB): `GameApp.app/GameApp` is a
+  **thin arm64-only Mach-O**, 34.8 MB. Info.plist: version 1.6,
+  MinimumOSVersion 10.0, capabilities `metal` + `arm64`. 188
+  `.ttarch2` archives (incl. macOS AppleDouble `._*` junk files from
+  zipping on a Mac). No bundled dylibs/frameworks — clean binary.
+
+TTMod implications: an iOS loader is the `CAHighFPS.dylib` pattern —
+an injected arm64 dylib loaded from `Frameworks/` (sideload/jailbreak
+signing is the only gate). S1’s fat binary means any dylib must cover
+both slices or strip to arm64; S2 is arm64-only already. Archive
+overrides would target `GameApp.app/Archives/` payloads in-bundle,
+with episode files landing in the app's Documents (per the site's
+install instructions). Nothing built yet — recon only.
+
 ## Appendix: crawled URLs (37)
 
 Top level: `/start` (= `/`), `/windows`, `/linux`, `/macos`,
