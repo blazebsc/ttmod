@@ -416,6 +416,14 @@ What exists today for skin/texture modding, and the gap:
   silently override a base-only swap — the trap we hit). Existing
   routes are either a fragile runtime hook (uMod) or manual/destructive
   archive surgery with hex keys.
+- **uMod packs → TTMod converter (built 2026-12-15)**:
+  `mcsm-mods/tools/umod_to_ttmod.py` converts hash-named uMod PNG
+  packs (Nexus/GameBanana Jesse skin packs) into permanent TTMod
+  mods by perceptual matching against stock skin textures (uMod's
+  own T_ hashes are D3D-surface hashes, not file hashes — verified
+  no match over crc32/fnv/md5 of file bytes). Verified on the Nexus
+  Jesse Skin Pack: 4/7 textures matched at MAD 2.0–6.2, alternates
+  reported unmatched; converted mod staged for in-game check.
 - **Our answer (built 2026-12-15)**: the skin converter in github.com/blazebsc/mcsm-mods
   (`tools/skin-converter/`) — drag-a-PNG-onto-`convert-skin.bat` on
   Windows; Python-stdlib-only converter (vendored MIT mcsm-sdk for
