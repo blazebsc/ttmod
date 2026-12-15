@@ -151,11 +151,21 @@ merged into one ranked backlog. Convergent items first.
 2. **`ttmod check <moddir>` preflight** — manifest parse, entrypoint/
    plugin existence, arch check, Lua syntax check where available;
    fix `package validate <folder>`'s misleading "package too large".
-   Highest author ROI. (DX#3)
+   Highest author ROI. (DX#3) — **Done 2026-12-15** (see wrapper note below).
 3. **Plugin scaffold that builds**: CMakeLists/build script in
    `--kind plugin` output + SDK-headers zip; `package create` warns
    when a declared plugin is missing (today it silently writes an
    invalid zip). Until then, demote `--kind plugin` in docs. (DX#2)
+   — **Done 2026-12-15**: scaffold emits CMakeLists (builds against a
+   ttmod checkout via `-DTTMOD_SDK_DIR`, verified end-to-end).
+
+**Wrapper delivery (2026-12-15)**: `ttmod new` emits `ttmodw` +
+`ttmodw.bat` + `.ttmod/ttmod-version` into every scaffold — resolve
+order `$TTMOD_CLI` → `./ttmod` beside the wrapper → cache → download
+pinned release asset. No PATH install, project-pinned CLI, exactly
+the Gradle/Maven wrapper pattern. Release packaging still owes the
+`ttmod-cli-<ver>-<os>` assets the download URL expects; local
+`./ttmod` resolution works today.
 4. **Install page rewrite**: Windows (Browse local files) and
    Proton side-by-side, exact launch option
    `WINEDLLOVERRIDES="dinput8.dll=n,b" %command%` (present in

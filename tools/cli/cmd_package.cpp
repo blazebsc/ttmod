@@ -1,6 +1,7 @@
 #include "commands.hpp"
 
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 #include "ttmod/manifest.hpp"
@@ -73,6 +74,12 @@ int cmd_package(int argc, char** argv) {
         return 0;
     }
     if (sub == "validate" && argc == 2) {
+        std::error_code ec;
+        if (std::filesystem::is_directory(argv[1], ec)) {
+            std::printf("'%s' is a folder: validate works on .zip files - use `ttmod check %s` for folders\n", argv[1],
+                        argv[1]);
+            return 2;
+        }
         auto insp = ttmod::inspect_package(argv[1]);
         if (!insp.ok()) {
             std::printf("INVALID: %s\n", package_error_message(insp.error()).c_str());

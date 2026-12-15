@@ -13,12 +13,21 @@ folder, then quit.
 ## 2. Scaffold a mod (1 minute)
 
 The `ttmod` CLI is an author/dev tool (players never need it —
-the in-game Mods menu does everything). Get it from the releases
-page's **dev-kit** asset, or build it from the repo
-(`cmake --build build --target ttmod`); then:
+the in-game Mods menu does everything). You don't install it:
+`ttmod new` drops a **`ttmodw`** wrapper (Gradle-style) into every
+scaffolded mod folder, and the wrapper finds or downloads the
+pinned CLI on first use. (Building from the repo also works:
+`cmake --build build --target ttmod`.)
 
 ```
-ttmod new my.first.mod mods-src/my-first-mod
+ttmod new my.first.mod mods-src/my-first-mod   # or ./ttmodw inside a mod folder
+```
+
+Validate any mod folder any time — manifest, entrypoints, script
+syntax, plugin arch — without launching the game:
+
+```
+./ttmodw check .
 ```
 
 That writes a complete, valid mod folder: `manifest.json`,
