@@ -133,6 +133,9 @@ struct MenuModSnapshot {
 struct MenuMeta {
     bool safe_mode = false;
     std::vector<std::string> capabilities; // to_string(Capability), granted only
+    // Newer framework version seen by the background update check
+    // ("" = none/current/unknown). Display-only; never auto-downloads.
+    std::string update_version;
 };
 
 // Build `ttmod_menu={seq=N,mods={...},meta={...}}` literal. Strings

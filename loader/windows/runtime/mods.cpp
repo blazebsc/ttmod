@@ -43,6 +43,7 @@ struct MenuEntry {
 };
 static std::vector<MenuEntry> g_menu;
 static std::mutex g_menu_mtx;
+static std::string g_update_version; // guarded by g_menu_mtx; "" = none seen
 
 static void emit(const std::string& msg) {
     ttmod::Logger log;
@@ -173,6 +174,16 @@ bool mods_menu_recommend(int index, std::string* out) {
     if (index < 0 || (size_t)index >= g_menu.size()) return false;
     *out = g_menu[(size_t)index].recommend;
     return true;
+}
+
+void mods_set_update_available(const std::string& version) {
+    std::lock_guard<std::mutex> l(g_menu_mtx);
+    g_update_version = version;
+}
+
+std::string mods_update_available() {
+    std::lock_guard<std::mutex> l(g_menu_mtx);
+    return g_update_version;
 }
 
 bool mods_menu_script_warning(int index, std::string* out) {

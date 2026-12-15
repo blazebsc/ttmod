@@ -6,6 +6,8 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <tlhelp32.h>
+#include <wininet.h>
+#include <thread>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -14,6 +16,7 @@
 #include "ttmod/profile.hpp"
 #include "ttmod/diag.hpp"
 #include "ttmod/file_io.hpp"
+#include "ttmod/json.hpp"
 #include "ttmod/package_policy.hpp"
 #include "ttmod/uiqueue.hpp"
 #include "ttmod/log.hpp"
@@ -476,6 +479,67 @@ static void store_menu_snapshot(const InitCtx& ctx, const std::vector<ttmod::Mod
     ttmod_win::mods_store_menu(ctx.all, ctx.disc.disabled, ctx.plan, scripts);
 }
 
+// Background update check (NeoForge VersionChecker shape, TTMod rules):
+// one async GET of update.json from the repo, version compare against
+// kVersion, result shown in the Mods menu. NEVER blocks init, never
+// downloads updates (managers/players fetch), never retries. Opt out:
+// TTMOD_NO_UPDATE_CHECK=1 or config/no-update-check[.txt]. All failures
+// are silent (offline is a normal state). The thread is detached and
+// process-lifetime: process exit reclaims it.
+static void start_update_check(const InitCtx& ctx) {
+    char env[8] = {};
+    if (GetEnvironmentVariableA("TTMOD_NO_UPDATE_CHECK", env, sizeof env) > 0) return;
+    if (GetFileAttributesA(ttmod_win::join(ctx.gamedir, "config\\no-update-check").c_str()) != INVALID_FILE_ATTRIBUTES)
+        return;
+    if (GetFileAttributesA(ttmod_win::join(ctx.gamedir, "config\\no-update-check.txt").c_str()) !=
+        INVALID_FILE_ATTRIBUTES)
+        return;
+    std::string logpath = ctx.logpath;
+    std::thread([logpath]() {
+        HINTERNET h_internet = InternetOpenA("TTMod", INTERNET_OPEN_TYPE_DIRECT, nullptr, nullptr, 0);
+        if (!h_internet) return;
+        DWORD timeout_ms = 5000;
+        InternetSetOptionA(h_internet, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout_ms, sizeof timeout_ms);
+        InternetSetOptionA(h_internet, INTERNET_OPTION_SEND_TIMEOUT, &timeout_ms, sizeof timeout_ms);
+        InternetSetOptionA(h_internet, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout_ms, sizeof timeout_ms);
+        HINTERNET h_url =
+            InternetOpenUrlA(h_internet, "https://raw.githubusercontent.com/blazebsc/ttmod/master/update.json", nullptr,
+                             0, INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE, 0);
+        if (!h_url) {
+            InternetCloseHandle(h_internet);
+            return;
+        }
+        std::string body;
+        char buf[4096];
+        DWORD got = 0;
+        while (body.size() < 65536 && InternetReadFile(h_url, buf, sizeof buf, &got) && got > 0) body.append(buf, got);
+        InternetCloseHandle(h_url);
+        InternetCloseHandle(h_internet);
+        if (body.empty()) return;
+        std::string remote;
+        try {
+            auto j = ttmod::parse_json_value(body);
+            if (!j.ok()) return;
+            const auto& root = j.value();
+            auto it = root.find("version");
+            if (it == root.end() || !it->is_string()) return;
+            remote = it->get<std::string>();
+        } catch (...) {
+            return;
+        }
+        auto rv = ttmod::Version::parse(remote);
+        auto cv = ttmod::Version::parse(ttmod::kVersion);
+        if (!rv.ok() || !cv.ok()) return;
+        if (rv.value().compare(cv.value()) > 0) {
+            ttmod_win::mods_set_update_available(remote);
+            ttmod::Logger lg;
+            if (lg.open(logpath))
+                lg.info("[TTMod] update available: " + remote + " (current " + ttmod::kVersion +
+                        ") - see the Mods menu");
+        }
+    }).detach();
+}
+
 static void init_menu(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
     ttmod_win::menumods_init(ctx.gamedir.c_str(), ctx.logpath.c_str(), owner);
     ttmod_win::stage(ctx.logpath.c_str(), "init thread done (mods+plugins ready)");
@@ -923,6 +987,7 @@ static DWORD WINAPI InitThread(LPVOID self) {
     auto script_status = run_ttmod_entrypoints(ctx, owner);
     ttmod_win::mods_store_script_warnings(script_status);
     init_menu(ctx, owner);
+    start_update_check(ctx);
 
     return 0;
 }

@@ -132,8 +132,10 @@ int main() {
         meta.capabilities = {"menu", "lua-bridge"};
         std::string lit2 = ttmod::build_menu_literal({w}, 8, meta);
         assert(lit2.find("warning=\"conflicts with \\\"other\\\"\"") != std::string::npos);
-        assert(lit2.find("meta={safe_mode=true,capabilities={\"menu\",\"lua-bridge\"}}}") !=
+        assert(lit2.find("meta={safe_mode=true,capabilities={\"menu\",\"lua-bridge\"},update_version=\"\"}}") !=
                std::string::npos);
+        meta.update_version = "0.16.0";
+        assert(ttmod::build_menu_literal({w}, 8, meta).find("update_version=\"0.16.0\"") != std::string::npos);
     }
     // dump for the stock-Lua parse check (see test_menumods_ui.py tail).
     // Path must be creatable anywhere: CI has no /tmp/opencode, and a failed

@@ -376,7 +376,9 @@ std::string build_menu_literal(const std::vector<MenuModSnapshot>& mods, unsigne
         if (i) out += ",";
         append_escaped(out, meta.capabilities[i]);
     }
-    out += "}}}";
+    out += "},update_version=";
+    append_escaped(out, meta.update_version);
+    out += "}}";
     return out;
 }
 

@@ -232,7 +232,11 @@ normal gives an atlas-pixel → Java-texel table (798 px): base layer
 for head/eyes/mouth/brows, overlay (second head box) for hair,
 front = +Z (eyes mesh z=+0.252). The table ships embedded in the
 converter; converter output verified byte-identical to the
-body-only in-game-proven texture plus this head mapping. Canonical
+body-only in-game-proven texture plus this head mapping; head
+mapping then confirmed in-game 2026-12-15 (Java-skin blue eyes,
+skin tone and hair fringe on the Male A model; default-expression
+mouth still Jesse's teeth — mouth variants not yet mapped).
+Canonical
 home: github.com/blazebsc/mcsm-mods `tools/skin-converter/`
 (drag-drop `convert-skin.bat`, stdlib-only Python, vendored MIT
 mcsm-sdk). Limits: Male meshes only, default-expression mouth.

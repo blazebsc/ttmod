@@ -44,3 +44,7 @@ implementation detail.
 - Hook surface grows demand-driven only: a hook is a contract + a patch
   site risk on a packed exe. Add hooks when a real mod needs them, not
   speculatively (Fabric-API lesson; see native-abi.md for the growth path).
+- One deliberate network exception: the background update check
+  (single GET of `update.json`, async, opt-out). It displays a
+  version only — it never downloads code. Everything else stays
+  offline; managers own downloads.

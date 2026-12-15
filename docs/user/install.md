@@ -97,6 +97,16 @@ version: all diagnostics live in `logs/ttmod.log` (plus
 or an empty `config/safe-mode` file turns all third-party mods off
 for the next launch.
 
+## 8b. Updates
+TTMod checks once per launch (background thread, never blocks
+startup) whether a newer framework exists, by fetching
+`update.json` from this repo. If yours is behind, the Mods menu
+shows an "Update available" row and the log notes it — download
+the new tarball from the release page and replace the 2 DLLs.
+The check never downloads anything itself. Opt out:
+`TTMOD_NO_UPDATE_CHECK=1` or an empty `config/no-update-check`
+file. Offline players simply see nothing.
+
 ## 9. Native-code warning
 A mod with a DLL logs `WARNING ... can execute arbitrary code` on load.
 Only use native mods you trust — the trust model is in `SECURITY.md`

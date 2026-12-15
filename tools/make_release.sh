@@ -7,6 +7,8 @@ set -u
 T="$(dirname "$0")/.."
 OUT="${1:-$T/release}"
 VER=$(grep -m1 'project(ttmod VERSION' "$T/CMakeLists.txt" | sed 's/.*VERSION \([0-9.]*\).*/\1/')
+UVER=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$T/update.json" | head -1)
+[ "$UVER" = "$VER" ] || echo "WARNING: update.json says $UVER but release is $VER - bump update.json before publishing" >&2
 R="$OUT/TTMod-$VER"
 echo "TTMod release $VER -> $R"
 rm -rf "$R"

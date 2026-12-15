@@ -1448,6 +1448,10 @@ function Menu_Mods_Show()
         mlog('populate: enter')
         local h = Menu_Add(Header, nil, 'header_settings')
         setlabel(h, 'Mods')
+        if data ~= nil and data.meta ~= nil and data.meta.update_version ~= nil and data.meta.update_version ~= '' then
+            local u = Menu_Add(ListButton, 'update', 'label_OK', 'Menu_Mods_Noop()')
+            setlabel(u, 'Update available: TTMod ' .. tostring(data.meta.update_version) .. '!')
+        end
         if data == nil or data.mods == nil or #data.mods == 0 then
             local r = Menu_Add(ListButton, 'nomods', 'label_OK', 'Menu_Mods_Noop()')
             setlabel(r, 'No mods installed')

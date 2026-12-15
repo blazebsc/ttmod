@@ -164,6 +164,7 @@ static int __cdecl fn_refresh(lua_State* L) {
         for (auto c : {ttmod::Capability::FileOverrides, ttmod::Capability::Plugins, ttmod::Capability::LuaBridge,
                        ttmod::Capability::Menu, ttmod::Capability::Events, ttmod::Capability::GameState}) {
             if (ttmod::profile_has(profile, c)) meta.capabilities.push_back(ttmod::to_string(c));
+        meta.update_version = mods_update_available();
         }
     }
     std::string chunk = ttmod::build_menu_literal(snap, seq, meta);
