@@ -3,31 +3,48 @@
 ## 1. Requirements
 - A legitimate Minecraft: Story Mode Season 1 PC install (Steam-era build).
   Only the builds in `docs/games/mcsm1-support.md` are tested - other builds
-  safely idle with a log message instead of loading mods.
-- Windows (Wine 8+ works on Linux; native Windows untested by this team yet -
-  please report results).
+  safely idle with a log message instead of loading mods (the game still
+  plays normally; you just get no mods).
+- Windows, or Linux via Steam Proton (Wine 8+).
 
 ## 2. Install the framework (once)
-Copy these two files next to `MinecraftStoryMode.exe`:
+
+**Windows (Steam):** right-click the game → Manage → *Browse local
+files*. Copy these two files into that folder (beside
+`MinecraftStoryMode.exe`):
 
 ```text
 dinput8.dll
 ttmod_framework.dll
 ```
 
-That is the whole installation. Nothing is patched; remove the two DLLs to
-uninstall the framework itself.
-
-## 3. First launch
-Launch the game normally. TTMod creates `mods/`, `config/`, `logs/` and the
-internal `ttmod/` directory, writes `logs/ttmod.log`, and the game starts as
-usual. Check the first lines of the log:
+**Linux / Proton:** same folder, **plus** this Steam launch option
+(game Properties → General → Launch options; append it, don't
+replace what's there):
 
 ```text
-TTMod framework v0.14.0 starting
-Profile: mcsm1_pc_x86 status=supported
-[TTMod] Valid mods: 0 ...
+WINEDLLOVERRIDES="dinput8.dll=n,b" %command%
 ```
+
+Native Windows: do **not** add the launch option. First Proton
+launch may sit black for a minute or two while shaders compile —
+that's normal, wait before relaunching.
+
+That is the whole installation. Nothing is patched; remove the two
+DLLs to uninstall the framework itself. Windows may warn that these
+are unsigned files ("Windows protected your PC" → More info → Run
+anyway is the normal path; never disable your antivirus wholesale).
+
+## 3. First launch — check the Mods button
+
+Launch the game. TTMod creates `mods/`, `config/`, `logs/` and the
+internal `ttmod/` directory, and a **Mods** button appears on the
+main menu — that's your proof it worked, no log reading needed.
+
+No Mods button? See [Troubleshooting](troubleshooting.md) (DLLs in a
+subfolder and the missing Proton launch option cover almost every
+case). The log agrees: `logs/ttmod.log` starts with
+`TTMod framework v…` + `Profile: mcsm1_pc_x86 status=supported`.
 
 ## 4. Install a mod
 Drop a `.zip` file (or an unpacked mod folder with `manifest.json`) into

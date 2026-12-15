@@ -220,7 +220,10 @@ Confirm: `plugins: <id> validated` and `plugins: <id> initialized
 `plugins/` folder with no `"plugin"` key loads as resource-only,
 silently.
 Details: `../runtime/native-abi.md`.
-Working example: `examples/menu-theme/`.
+Working examples: `examples/mixed-demo/` (smallest useful plugin:
+registers a `ttmod.native` function Lua can call) and
+`examples/menu-theme/` (a fuller plugin reading a config file).
+Full index with expected log output: `examples/README.md`.
 
 ## Shared: one mod, several ways
 

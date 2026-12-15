@@ -12,6 +12,12 @@ echo "TTMod release $VER -> $R"
 rm -rf "$R"
 mkdir -p "$R/examples"
 cp "$T/build-win32/dinput8.dll" "$T/build-win32/ttmod_framework.dll" "$R/" || exit 1
+# Author CLI binaries (separate release assets; ttmodw downloads these).
+# Players only need the 2 DLLs - the CLI is for mod authors (new/check).
+cp "$T/build/ttmod" "$R/ttmod-cli-$VER-linux-x64" || exit 1
+cp "$T/build-win32/ttmod.exe" "$R/ttmod-cli-$VER-windows-x64.exe" || exit 1
+# Crash-recovery switches (double-click in the game folder).
+cp "$T/tools/release/DISABLE-ALL-MODS.bat" "$T/tools/release/ENABLE-MODS.bat" "$R/" || exit 1
 # Example mods ship DISABLED by default (enabled:false in the packaged
 # manifest copy only; repo sources stay enabled): dropping every example
 # zip into mods/ must not activate hello/title/theme mods unsolicited.
@@ -140,11 +146,20 @@ cat > "$R/README.txt" <<EOF
 TTMod $VER - native modding framework for Minecraft: Story Mode (Season 1).
 
 INSTALL
-1. Copy dinput8.dll and ttmod_framework.dll next to MinecraftStoryMode.exe.
-2. Launch the game once (creates mods/, config/, logs/).
+1. Copy dinput8.dll and ttmod_framework.dll next to MinecraftStoryMode.exe
+   (Steam: right-click game -> Manage -> Browse local files).
+   Proton/Linux also needs this Steam launch option:
+     WINEDLLOVERRIDES="dinput8.dll=n,b" %command%
+   (append it; don't replace existing options. Native Windows: don't add it.)
+2. Launch the game once (creates mods/, config/, logs/). The Mods button
+   on the main menu confirms TTMod is active.
 3. Drop .zip files from examples/ (or your own) into mods/.
    Example mods ship disabled - enable them in the in-game Mods menu.
 4. Launch the game. See logs/ttmod.log to confirm mods loaded.
+
+MOD BROKE THE GAME? Double-click DISABLE-ALL-MODS.bat in the game folder
+(all mods parked + safe mode on), launch to confirm, then ENABLE-MODS.bat
+to bring them back - enable half at a time to find the culprit.
 
 MAKE YOUR OWN: ttmod-templates-$VER.zip (repo root) contains starter
 mod folders for lua/luau/game-lua/native-plugin - unzip, rename the

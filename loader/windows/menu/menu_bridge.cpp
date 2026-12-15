@@ -304,7 +304,8 @@ bool menumods_button_enabled() {
         if (GetEnvironmentVariableA("TTMOD_MENU", env, sizeof env) > 0 && strcmp(env, "0") == 0) {
             enabled = false;
             emit("menumods: menu button disabled via TTMOD_MENU=0");
-        } else if (ttmod_win::exists(g_gamedir + "/config/menu-disabled")) {
+        } else if (ttmod_win::exists(g_gamedir + "/config/menu-disabled") ||
+                   ttmod_win::exists(g_gamedir + "/config/menu-disabled.txt")) {
             enabled = false;
             emit("menumods: menu button disabled via config/menu-disabled");
         }

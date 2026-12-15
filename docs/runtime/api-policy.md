@@ -12,10 +12,26 @@
   understanding the future).
 - Framework version (`ttmod::kVersion`, CMake project version): informational.
 
+## Load phases (contract)
+One launch, in order. Author code runs only in phases 5–7; the
+ordering between phases is STABLE, the internals of each phase are
+implementation detail.
+
+1. Profile gate — unsupported builds idle; NO mod code runs.
+2. Discovery + manifest validation (bad manifests skipped+logged).
+3. Resolution — depends/conflicts/duplicates/cycles; plan built
+   (topological order).
+4. Cache sync + override indexing (packaged zips unpacked once).
+5. Native plugins init, in plan order (`ttmod_plugin_init`).
+6. Menu store populated, then TTMod Lua/Luau entrypoints run
+   (`ttmod.mods.list()` sees the current plan — review 2026-10-16).
+7. Telltale-lua (`game.lua`) entrypoints drain onto game Lua
+   states as they load.
+
 ## Stability tiers
 - STABLE: manifest core (id/version/api/games), discovery layout (`mods/`,
   `manifest.json`), resolver semantics (priority/conflict/scope), plugin
-  load/init contract, log locations (`logs/`).
+  load/init contract, load-phase order (above), log locations (`logs/`).
 - EXPERIMENTAL: event payload details (new fields may append), `ttmod_state`
   shape (counters stable; new fields may append), cache internals.
 - INTERNAL: IAT/detour mechanics, unpack timing, RVA tables, exit-dump format.
