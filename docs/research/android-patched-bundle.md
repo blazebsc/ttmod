@@ -74,6 +74,25 @@ mounting a bigger patch.obb whose internal resdescs register sets —
 the same resdesc mechanism as PC foreign mods, delivered inside
 the OBB instead of loose files in `archives/`.
 
+## Split equality verification (from partial downloads, 2026-12-16)
+
+Bundles download slowly via LibreWolf (`.part` files, finals
+0-byte); local-header walk + payload CRC32 over arrived regions:
+
+- **S1 episodes 8, 7, 6**: payload CRC32 computed from the arrived
+  bytes equals patched ≡ vanilla (and equals each header CRC) —
+  byte-identical, no segment holes. Episode 5: headers match,
+  payload complete on patched side only. Episode 4: headers match,
+  neither side complete yet.
+- **S2**: patched side has base + 9 langpack splits arrived;
+  vanilla side lags (different entry order). `split_episode5.apk`
+  headers match; payload CRC comparison pending arrival.
+- `base.apk` headers differ patched-vs-vanilla as expected (the
+  diff above).
+
+Full-bundle integrity (central-directory + `testzip`) and the
+remaining split comparisons close when the finals land.
+
 ## Implications for TTMod-side work
 
 - The Android `.mod` format (`ttmod_to_android.py` output) matches
