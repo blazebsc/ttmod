@@ -93,6 +93,23 @@ Bundles download slowly via LibreWolf (`.part` files, finals
 Full-bundle integrity (central-directory + `testzip`) and the
 remaining split comparisons close when the finals land.
 
+## S2 patched base.apk (same partial-download extraction)
+
+S2 entry order differs (vanilla starts with `split_episode2.apk`;
+patched starts with `base.apk` 1,069,799,777 B). Diff is simpler
+and **additive only** — nothing removed, x86 kept (unlike S1):
+
+- Added `libBinaryPatcherMCSM2.so` in **all three ABIs**
+  (arm64 97,848 / v7a 93,404 / x86 96,508).
+- Engine libs (`libGameEngine`, SDL2, fmod…), `libmain` unchanged
+  in size — S2's patcher does not replace engine binaries (S1's did).
+- `assets/core/MCSM2_android_Core_compressed.ttarch2` (2,926 B,
+  priority 500, `logicalDestination="<Menu>"`): 9 chore entries
+  (carousel slide transitions + locked-toggle/button chores).
+  Opens with the **S1 archive key** (same Blowfish key both seasons).
+- `assets/res2` 1,037,102,553 → 1,104,518,645 (+67 MB patch.obb
+  growth, same mechanism as S1); dex +47 KB, manifest +7 KB.
+
 ## Implications for TTMod-side work
 
 - The Android `.mod` format (`ttmod_to_android.py` output) matches
