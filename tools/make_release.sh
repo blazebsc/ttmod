@@ -118,7 +118,7 @@ EOF
 TDIR="/tmp/opencode/rel_templates"
 rm -rf "$TDIR"
 mkdir -p "$TDIR"
-for k in lua luau game plugin; do
+for k in lua luau game plugin content; do
   mkdir -p "$TDIR/$k"
   cp -r "$T/templates/$k/." "$TDIR/$k/"
   cp "$T/templates/_shared/ttmodw" "$T/templates/_shared/ttmodw.bat" "$TDIR/$k/"

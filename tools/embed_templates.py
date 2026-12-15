@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
-KINDS = ["lua", "luau", "game", "plugin"]
+KINDS = ["lua", "luau", "game", "plugin", "content"]
 
 
 def cstr(s: str) -> str:

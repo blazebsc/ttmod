@@ -1,0 +1,13 @@
+{
+    "id": "my.first.mod",
+    "name": "My First Mod",
+    "version": "1.0.0",
+    "description": "Content pack for TODO host mod: files only, no code.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "license": "MIT",
+    "content_for": "host.mod",
+    "files": {
+        "archives/EXAMPLE.txt": "files/archives/EXAMPLE.txt"
+    }
+}
