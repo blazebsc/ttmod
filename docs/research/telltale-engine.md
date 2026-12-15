@@ -216,12 +216,26 @@ body regions convert cleanly onto the Jesse atlas components
 (40,16) 16×16, nearest-neighbor fit into each component bbox,
 masked). Synthetic test skin (red shirt, purple sleeves, teal pants)
 wore correctly on Male A in-game: torso/arms/legs took the Java
-colors, head untouched (head components need per-part UV mapping from
-the .d3dmesh files for a faithful face import; portrait tiles are
-static and never follow). A shareable importer is the same generator
-pattern: user drops a Java skin PNG into the mod folder, plugin
-converts at load (PNG decode needed in-plugin) or a small converter
-tool writes the payloads — no game content shipped either way.
+colors, head untouched at first (portrait tiles are static and never
+follow). A shareable importer is the same generator pattern — user
+drops a Java skin PNG, a converter tool writes the payloads; no game
+content shipped either way.
+
+Head mapping (added 2026-12-15): Jesse's face is five meshes
+(`skM1_jesseMale_{head,eyes,mouthDefault,brows,hair}.d3dmesh`, split
+per part in Menu_txmesh) sharing one atlas. Their UVs were dumped
+via TelltaleToolKit's meta parser (extractor `-m` mode in `re/`):
+positions in vertex buffer 0 (24 B verts: pos float3 @0, bones @12,
+normal s16n @16), UVs as fp16 pairs in buffer 1, indices u16.
+Rasterizing triangles in UV space and classifying by dominant
+normal gives an atlas-pixel → Java-texel table (798 px): base layer
+for head/eyes/mouth/brows, overlay (second head box) for hair,
+front = +Z (eyes mesh z=+0.252). The table ships embedded in the
+converter; converter output verified byte-identical to the
+body-only in-game-proven texture plus this head mapping. Canonical
+home: github.com/blazebsc/mcsm-mods `tools/skin-converter/`
+(drag-drop `convert-skin.bat`, stdlib-only Python, vendored MIT
+mcsm-sdk). Limits: Male meshes only, default-expression mouth.
 
 ## Gotchas
 

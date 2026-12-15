@@ -383,13 +383,15 @@ What exists today for skin/texture modding, and the gap:
   silently override a base-only swap — the trap we hit). Existing
   routes are either a fragile runtime hook (uMod) or manual/destructive
   archive surgery with hex keys.
-- **Our answer (built 2026-12-15)**: `tools/skin-converter/` —
-  drag-a-PNG-onto-`convert-skin.bat` on Windows; Python-stdlib-only
-  converter (vendored MIT mcsm-sdk for .ttarch2) maps a 64×64 Java
-  skin's torso/arms/legs onto Jesse's atlas, rebuilds all eight
-  archives, and emits a ready TTMod mod folder. Output verified
-  byte-identical to the texture already proven in-game. v1 limits:
-  Male A slot, body only (head UVs future work), modern 64×64 skins.
+- **Our answer (built 2026-12-15)**: the skin converter in github.com/blazebsc/mcsm-mods
+  (`tools/skin-converter/`) — drag-a-PNG-onto-`convert-skin.bat` on
+  Windows; Python-stdlib-only converter (vendored MIT mcsm-sdk for
+  .ttarch2) maps a 64×64 Java skin's torso/arms/legs **and head/face/
+  hair** (UV-derived pixel table from the JesseMale head/eyes/mouth/
+  brows/hair meshes) onto Jesse's atlas, rebuilds all eight archives,
+  and emits a ready TTMod mod folder. Output verified byte-identical
+  to the texture already proven in-game. v1 limits: Male A slot,
+  modern 64×64 skins, default-expression mouth only.
 
 ## TTMod implications (ordered)
 
