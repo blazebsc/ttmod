@@ -339,32 +339,29 @@ static void scol_log(const char* tag, volatile LONG* hits, int cap, void* color)
 // reads (config/menu.theme.json {"accent": "#RRGGBB"}). Missing/invalid =
 // passthrough. Read per substitution (hover-rate, tiny file, no cache).
 static bool scol_accent(float* out) {
-    // Cached per process: config changes need restart everywhere else too.
-    // (Hover/init bursts fire thousands of sets per second; file I/O per
-    // set would hitch menu builds.)
-    static bool cached = false;
+    // Cached per process ON SUCCESS ONLY: config changes need restart
+    // everywhere else too, but a transient/failed first read must not
+    // poison the cache forever (the old code cached failures — and its
+    // fixed 512-byte mods.json buffer + offset guard silently stopped
+    // matching once mods.json grew past ~512 bytes, killing hover
+    // substitution while rest-state paint kept working).
     static bool have = false;
+    static bool warned = false;
     static float rgb[3] = {};
-    if (cached) {
-        if (!have) return false;
+    if (have) {
         out[0] = rgb[0];
         out[1] = rgb[1];
         out[2] = rgb[2];
         return true;
     }
-    cached = true;
     std::string exe = ttmod_win::module_path(nullptr);
     if (exe.empty()) return false;
     size_t slash = exe.find_last_of("\\/");
     std::string root = slash == std::string::npos ? "." : exe.substr(0, slash);
-    std::string path = root + "\\config\\menu.theme.json";
-    FILE* f = ttmod::file_io::open_read(path);
-    if (!f) return false;
-    char t[256] = {};
-    size_t r = fread(t, 1, sizeof t - 1, f);
-    fclose(f);
-    if (r == 0) return false;
-    const char* k = strstr(t, "\"accent\"");
+    auto theme = ttmod::file_io::read_file_bounded(root + "\\config\\menu.theme.json", 4096);
+    if (!theme.ok()) return false;
+    const std::string& t = theme.value();
+    const char* k = strstr(t.c_str(), "\"accent\"");
     if (!k) return false;
     const char* q = strchr(k + 8, '"');
     if (!q || q[1] != '#') return false;
@@ -372,36 +369,28 @@ static bool scol_accent(float* out) {
     strncpy(hex, q + 1, 7);
     auto parsed = ttmod::parse_accent(hex);
     if (!parsed.ok()) {
-        emit(std::string("theme: invalid accent: ") + parsed.error().message);
+        if (!warned) {
+            warned = true;
+            emit(std::string("theme: invalid accent: ") + parsed.error().message);
+        }
         return false;
     }
-    out[0] = parsed.value().r;
-    out[1] = parsed.value().g;
-    out[2] = parsed.value().b;
-    rgb[0] = out[0];
-    rgb[1] = out[1];
-    rgb[2] = out[2];
     // Honor mod disable: substitution only runs while menu.theme is enabled
     // in config/mods.json (2026-10-05: it fired with the mod disabled,
-    // contaminating a stock-behavior test). Missing/unparseable = off.
-    {
-        std::string mp = root + "\\config\\mods.json";
-        FILE* mf = ttmod::file_io::open_read(mp);
-        if (!mf) return false;
-        char mt[512] = {};
-        size_t mr = fread(mt, 1, sizeof mt - 1, mf);
-        fclose(mf);
-        if (mr == 0) return false;
-        const char* id = strstr(mt, "menu.theme");
-        if (!id || id - mt + 200 > (ptrdiff_t)sizeof mt) return false;
-        const char* en = strstr(id, "\"enabled\"");
-        if (!en || en - id > 200) return false;
-        const char* colon = strchr(en + 9, ':');
-        if (!colon) return false;
-        const char* p = colon + 1;
-        while (*p == ' ' || *p == '\t') ++p;
-        if (strncmp(p, "true", 4) != 0) return false;
-    }
+    // contaminating a stock-behavior test). Parsed with the same core
+    // state parser the loader uses — no hand-rolled substring scan.
+    auto mods_json = ttmod::file_io::read_file_bounded(root + "\\config\\mods.json", 1u << 20);
+    if (!mods_json.ok()) return false;
+    auto state = ttmod::parse_state(mods_json.value());
+    if (!state.ok()) return false;
+    auto theme_id = ttmod::ModId::parse("menu.theme");
+    if (!theme_id.ok() || !state.value().enabled_for(theme_id.value(), false)) return false;
+    rgb[0] = parsed.value().r;
+    rgb[1] = parsed.value().g;
+    rgb[2] = parsed.value().b;
+    out[0] = rgb[0];
+    out[1] = rgb[1];
+    out[2] = rgb[2];
     have = true;
     return true;
 }
