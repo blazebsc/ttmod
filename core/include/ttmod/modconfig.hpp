@@ -136,6 +136,10 @@ struct MenuMeta {
     // Newer framework version seen by the background update check
     // ("" = none/current/unknown). Display-only; never auto-downloads.
     std::string update_version;
+    // Named enabled-set profiles (config/profiles.json, CLI-authored):
+    // sorted names + the last applied one ("" = none applied yet).
+    std::vector<std::string> profiles;
+    std::string profile_active;
 };
 
 // Build `ttmod_menu={seq=N,mods={...},meta={...}}` literal. Strings

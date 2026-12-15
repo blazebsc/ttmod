@@ -378,6 +378,13 @@ std::string build_menu_literal(const std::vector<MenuModSnapshot>& mods, unsigne
     }
     out += "},update_version=";
     append_escaped(out, meta.update_version);
+    out += ",profiles={";
+    for (size_t i = 0; i < meta.profiles.size(); ++i) {
+        if (i) out += ",";
+        append_escaped(out, meta.profiles[i]);
+    }
+    out += "},profile_active=";
+    append_escaped(out, meta.profile_active);
     out += "}}";
     return out;
 }

@@ -18,6 +18,7 @@
 #include "ttmod/validate.hpp"
 #include "ttmod/modstate.hpp"
 #include "ttmod/plugin_api.h"
+#include <nlohmann/json.hpp>
 #include "ttmod/uiqueue.hpp"
 #include "lua_abi.hpp"
 #include "lua_bridge.hpp"
@@ -54,6 +55,25 @@ static std::string read_file(const std::string& path) {
     size_t r;
     while ((r = fread(b, 1, sizeof b, f)) > 0) t.append(b, r);
     fclose(f);
+    return t;
+}
+
+// Profiles (config/profiles.json): {name: {modid: enabled}} written by
+// `ttmod mods profile save`. Missing/unparseable = no profiles.
+static nlohmann::json read_profiles_json() {
+    std::string text = read_file(g_gamedir + "\\config\\profiles.json");
+    if (text.empty()) return nlohmann::json::object();
+    try {
+        auto j = nlohmann::json::parse(text);
+        return j.is_object() ? j : nlohmann::json::object();
+    } catch (...) {
+        return nlohmann::json::object();
+    }
+}
+
+static std::string read_active_profile() {
+    std::string t = read_file(g_gamedir + "\\config\\profile-active.txt");
+    while (!t.empty() && (t.back() == '\n' || t.back() == '\r' || t.back() == ' ' || t.back() == '\t')) t.pop_back();
     return t;
 }
 
@@ -167,6 +187,14 @@ static int __cdecl fn_refresh(lua_State* L) {
             meta.update_version = mods_update_available();
         }
     }
+    {
+        // Profiles (config/profiles.json, CLI-authored): sorted names +
+        // last-applied marker for the list-screen cycle row.
+        auto pj = read_profiles_json();
+        for (auto& [name, _entry] : pj.items()) meta.profiles.push_back(name);
+        std::sort(meta.profiles.begin(), meta.profiles.end());
+        meta.profile_active = read_active_profile();
+    }
     std::string chunk = ttmod::build_menu_literal(snap, seq, meta);
     bridge_run_chunk(L, g_loadstring, g_pcallk, g_gettop, g_setglobal, g_tolstring, "refresh", chunk.c_str());
     char m[128]; // menu opens are rare; one line each is fine
@@ -208,6 +236,37 @@ static int __cdecl fn_reset_config(lua_State* L) {
     std::error_code ec;
     std::filesystem::remove(std::filesystem::path(g_gamedir) / "config" / (std::string(id) + ".json"), ec);
     emit(std::string("menumods: reset config for ") + id + " (restart applies)");
+    return 0;
+}
+
+// Apply a named profile: write its enabled map into config/mods.json
+// (same file the per-mod toggles write) + remember it as active.
+// Unknown profile/invalid entries are skipped with a log line.
+static int __cdecl fn_apply_profile(lua_State* L) {
+    const char* name = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    if (!name || !name[0]) return 0;
+    auto profiles = read_profiles_json();
+    auto it = profiles.find(name);
+    if (it == profiles.end() || !it->is_object()) {
+        emit(std::string("menumods: apply-profile unknown profile: ") + name);
+        return 0;
+    }
+    auto sf = ttmod::parse_state(read_file(g_gamedir + "\\config\\mods.json"));
+    ttmod::ModState st = sf.ok() ? sf.value() : ttmod::ModState{};
+    int applied = 0;
+    for (auto& [idstr, v] : it->items()) {
+        if (!v.is_boolean()) continue;
+        auto pid = ttmod::ModId::parse(idstr);
+        if (!pid.ok()) continue;
+        st.set(pid.value(), v.get<bool>());
+        ++applied;
+    }
+    if (!write_file(g_gamedir + "\\config\\mods.json", st.serialize() + "\n")) {
+        emit("menumods: apply-profile write FAILED");
+        return 0;
+    }
+    write_file(g_gamedir + "\\config\\profile-active.txt", std::string(name) + "\n");
+    emit(std::string("menumods: applied profile ") + name + " (" + std::to_string(applied) + " mods, restart applies)");
     return 0;
 }
 
@@ -342,6 +401,7 @@ void menumods_register(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pca
     reg_fn(L, pushcclosure, setglobal, fn_set_enabled, "ttmod_menu_set_enabled");
     reg_fn(L, pushcclosure, setglobal, fn_set_value, "ttmod_menu_set_value");
     reg_fn(L, pushcclosure, setglobal, fn_reset_config, "ttmod_menu_reset_config");
+    reg_fn(L, pushcclosure, setglobal, fn_apply_profile, "ttmod_menu_apply_profile");
     reg_fn(L, pushcclosure, setglobal, fn_log, "ttmod_menu_log");
     reg_fn(L, pushcclosure, setglobal, fn_palette, "ttmod_menu_palette");
     // Replay plugin chunks ON THE MENU STATE. The LoadResource drain already ran

@@ -1452,6 +1452,12 @@ function Menu_Mods_Show()
             local u = Menu_Add(ListButton, 'update', 'label_OK', 'Menu_Mods_Noop()')
             setlabel(u, 'Update available: TTMod ' .. tostring(data.meta.update_version) .. '!')
         end
+        if data ~= nil and data.meta ~= nil and data.meta.profiles ~= nil and #data.meta.profiles > 0 then
+            local pr = Menu_Add(ListButton, 'profile', 'label_OK', 'Menu_Mods_CycleProfile()')
+            local cur = data.meta.profile_active
+            if cur == nil or cur == '' then cur = '(none)' end
+            setlabel(pr, 'Profile: ' .. tostring(cur) .. ' - tap to switch')
+        end
         if data == nil or data.mods == nil or #data.mods == 0 then
             local r = Menu_Add(ListButton, 'nomods', 'label_OK', 'Menu_Mods_Noop()')
             setlabel(r, 'No mods installed')
@@ -1503,6 +1509,24 @@ end
 -- Sibling page turn on the LIVE list menu: retag + Menu_Refresh in
 -- place (zero stack change, picker idiom). The page also lives in the
 -- TTMOD_LIST_PAGE global so rebuilds (details Back, reveals) keep it.
+function Menu_Mods_CycleProfile()
+    if ttmod_menu == nil or ttmod_menu.meta == nil then return end
+    local names = ttmod_menu.meta.profiles
+    if names == nil or #names == 0 then return end
+    local cur = ttmod_menu.meta.profile_active or ''
+    local idx = 0
+    for i = 1, #names do
+        if names[i] == cur then idx = i break end
+    end
+    local nxt = names[(idx % #names) + 1]
+    mlog('profile: apply ' .. tostring(nxt))
+    if ttmod_menu_apply_profile ~= nil then
+        ttmod_menu_apply_profile(tostring(nxt))
+    end
+    ttmod_menu_refresh()
+    if Menu_Refresh ~= nil then pcall(Menu_Refresh) end
+end
+
 function Menu_Mods_ListPage(page)
     if page == 'next' then
         page = (TTMOD_LIST_PAGE or 1) + 1

@@ -80,6 +80,13 @@ restart. A mod the loader blocked (conflict, missing dependency) shows a
 
 Delete the file entry (or the whole file) to re-enable to manifest default.
 
+## 5b. Profiles (saved enable sets)
+Save named snapshots of which mods are on with the dev CLI
+(`ttmod mods profile save <name>`), then tap the **Profile** row on
+the Mods list to cycle/apply them in-game. Applying rewrites
+`config/mods.json` — restart the game to take effect. Manage
+profiles from the CLI (`ttmod mods profile list|apply|delete`).
+
 ## 6. Turn the in-game menu off
 Set env `TTMOD_MENU=0`, or create an empty file `config/menu-disabled`.
 The start menu stays pixel-stock; mods still load and work (only the button
