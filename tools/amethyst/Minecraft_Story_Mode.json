@@ -1,0 +1,69 @@
+{
+  "name": "Minecraft: Story Mode",
+  "game_id": "Minecraft_Story_Mode",
+  "version": 2,
+  "exe_name": "MinecraftStoryMode.exe",
+  "exe_name_alts": [],
+  "deploy_type": "standard",
+  "mod_data_path": "mods",
+  "steam_id": "104754",
+  "nexus_game_domain": "",
+  "additional_nexus_domains": [],
+  "thunderstore_community": "",
+  "image_url": "https://cdn.akamai.steamstatic.com/steam/apps/104754/header.jpg",
+  "auto_install_deps": [],
+  "mod_folder_strip_prefixes": [],
+  "conflict_ignore_filenames": [
+    "manifest.json",
+    "*.md",
+    "*.txt",
+    "icon.png",
+    "license"
+  ],
+  "conflict_ignore_foldernames": [],
+  "mod_folder_strip_prefixes_post": [],
+  "mod_install_prefix": "",
+  "mod_required_top_level_folders": [],
+  "mod_auto_strip_until_required": false,
+  "mod_required_file_types": [],
+  "mod_install_as_is_if_no_match": true,
+  "restore_before_deploy": true,
+  "normalize_folder_case": true,
+  "wine_dll_overrides": {
+    "dinput8": "native,builtin"
+  },
+  "custom_routing_rules": [
+    {
+      "dest": "",
+      "filenames": [
+        "dinput8.dll"
+      ],
+      "flatten": true
+    },
+    {
+      "dest": "",
+      "filenames": [
+        "ttmod_framework.dll"
+      ],
+      "flatten": true
+    }
+  ],
+  "restore_whitelist": [
+    {
+      "path": "config",
+      "folders": [
+        "*"
+      ]
+    },
+    {
+      "path": "logs",
+      "folders": [
+        "*"
+      ]
+    }
+  ],
+  "custom_frameworks": {
+    "TTMod": "ttmod_framework.dll"
+  },
+  "editable": false
+}
