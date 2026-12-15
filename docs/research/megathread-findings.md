@@ -397,10 +397,17 @@ What exists today for skin/texture modding, and the gap:
   notes props aren't models: real meshes are `.d3dmesh` inside
   `_txmesh.ttarch2`, textures are `.d3dtx` needing a converter or
   the game crashes; swapping props breaks free-walks/interactions.
-- **Nexus**: an S2 game page exists
-  (nexusmods.com/minecraftstorymodeseasontwo) with a small mod list;
-  no established S1 page found (site blocks scrapers, search-index
-  hit shows S2 mods page 2).
+- **Nexus**: S1 and S2 game pages both exist and are active.
+  S1 (nexusmods.com/games/minecraftstorymodeseasonone/mods, seen
+  2026-12-16): Jesse Skin Pack (uMod build), Beta Style Characters
+  Restoration, Play as Axel, Conker/Jack/Freddy-Fazbear/Amongus
+  character replacements, Jesse redesigns, and an "Armorless Netflix
+  Soren — NO UMOD" (archive-payload) mod. Character-replacement mods
+  are archive/model swaps delivered loose into `archives/` (one
+  listing literally says "extract the zip, put those 3 files in the
+  archives folder") — TTMod-convertible by zipping the same payloads
+  as `files{}` overrides. uMod packs (Jesse Skin Pack) are a
+  different delivery mechanism and do not run under TTMod.
 - **PlanetMinecraft "Jesse skin"** is a Minecraft Java Custom Player
   Models skin — not MCSM texture replacement at all (a common dead
   end for people searching "jesse skin").
