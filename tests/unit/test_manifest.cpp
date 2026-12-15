@@ -167,7 +167,7 @@ int main() {
         assert(v("1.2").compare(v("1.2.0")) == 0);
         assert(v("2.0").compare(v("1.9.9")) > 0);
         assert(v("1.9").compare(v("1.10")) < 0);
-        assert(v("1.0.0-beta").compare(v("1.0.0")) == 0);
+        assert(v("1.0.0-beta").compare(v("1.0.0")) < 0); // prerelease below release
         assert(v("").compare(v("0.0.1")) < 0);
         assert(c("").satisfied_by(v("9.9")));
         assert(c("2.0").satisfied_by(v("2.1.0")));
@@ -244,6 +244,54 @@ int main() {
         assert(r6.problems.size() == 1 && r6.problems[0].message.find("needed for saves") != std::string::npos);
     }
     {
+        auto ver = [](const char* s) { return ttmod::Version::parse(s).value(); };
+        // provides[]: alias satisfies a dependency at the provided version
+        ttmod::ModManifest lib = mk("real-lib", "1.0");
+        lib.deps.provides = {{mid("libx"), ver("2.3")}};
+        ttmod::ModManifest user = mk("user", "1.0");
+        user.deps.depends = {{mid("libx"), con(">=2.0 <3.0")}};
+        auto rp = ttmod::resolve_dependencies({lib, user});
+        assert(!rp.blocked(mid("user")) && !rp.blocked(mid("real-lib")));
+        assert(rp.load_order.front() == mid("real-lib"));
+        // ranged conflict: only blocks inside the range
+        ttmod::ModManifest c = mk("c", "1.0");
+        c.deps.conflicts = {{mid("real-lib"), con("<2.0"), "old lib breaks saves"}};
+        auto rc1 = ttmod::resolve_dependencies({lib, c});
+        assert(rc1.blocked(mid("c"))); // real-lib 1.0 is <2.0
+        bool creason = false;
+        for (auto& p : rc1.problems)
+            if (p.mod == mid("c") && p.message.find("old lib breaks saves") != std::string::npos) creason = true;
+        assert(creason);
+        lib.identity.version = ver("2.5");
+        auto rc2 = ttmod::resolve_dependencies({lib, c});
+        assert(!rc2.blocked(mid("c")));
+        // ordering without dependency: load_after honored, missing target ignored
+        ttmod::ModManifest o1 = mk("o1", "1.0"), o2 = mk("o2", "1.0");
+        o1.deps.load_after = {mid("o2")};
+        o1.deps.load_after.push_back(mid("ghost"));
+        auto ro = ttmod::resolve_dependencies({o1, o2});
+        assert(!ro.blocked(mid("o1")));
+        assert(ro.load_order.front() == mid("o2"));
+        // content_for: missing host blocks with reason; present host loads after it
+        ttmod::ModManifest pack = mk("pack", "1.0");
+        pack.deps.content_for = mid("host");
+        auto rk1 = ttmod::resolve_dependencies({pack});
+        assert(rk1.blocked(mid("pack")));
+        bool hostreason = false;
+        for (auto& p : rk1.problems)
+            if (p.mod == mid("pack") && p.message.find("content host") != std::string::npos) hostreason = true;
+        assert(hostreason);
+        auto rk2 = ttmod::resolve_dependencies({pack, mk("host", "1.0")});
+        assert(!rk2.blocked(mid("pack")));
+        assert(rk2.load_order.front() == mid("host"));
+        // duplicate provides claims reject all claimants
+        ttmod::ModManifest p1 = mk("p1", "1.0"), p2 = mk("p2", "1.0");
+        p1.deps.provides = {{mid("libx"), ver("1.0")}};
+        p2.deps.provides = {{mid("libx"), ver("1.0")}};
+        auto rd = ttmod::resolve_dependencies({p1, p2});
+        assert(rd.blocked(mid("p1")) && rd.blocked(mid("p2")));
+    }
+    {
         // version mismatch + conflict + cycle + duplicate
         ttmod::ModManifest a = mk("a", "2.1.0"), b = mk("b", "2.1.0"), c = mk("c", "1.0");
         b.deps.depends = {{mid("a"), con("<2.0")}};
@@ -256,7 +304,7 @@ int main() {
                 assert(p.message.find("does not satisfy <2.0") != std::string::npos);
             }
         assert(ver);
-        c.deps.conflicts = {ttmod::ConflictEntry{mid("a"), ""}};
+        c.deps.conflicts = {ttmod::ConflictEntry{mid("a"), con(""), ""}};
         auto r2 = ttmod::resolve_dependencies({a, c});
         assert(r2.blocked(mid("c")));
         ttmod::ModManifest x = mk("x", "1.0"), y = mk("y", "1.0");

@@ -81,7 +81,15 @@ int main() {
     assert(ver("1.2.0").compare(ver("1.2")) == 0);
     assert(ver("1.10").compare(ver("1.9")) > 0);
     assert(ver("").compare(ver("0")) == 0);               // omitted version == 0.0.0
-    assert(ver("1.0.0-beta").compare(ver("1.0.0")) == 0); // prerelease ignored for gating
+    assert(ver("1.0.0-beta").compare(ver("1.0.0")) < 0); // prerelease sorts below release
+    assert(ver("1.0.0-alpha").compare(ver("1.0.0-alpha.1")) < 0);
+    assert(ver("1.0.0-alpha.1").compare(ver("1.0.0-alpha.beta")) < 0);
+    assert(ver("1.0.0-alpha.beta").compare(ver("1.0.0-beta")) < 0);
+    assert(ver("1.0.0-beta").compare(ver("1.0.0-beta.2")) < 0);
+    assert(ver("1.0.0-beta.2").compare(ver("1.0.0-beta.11")) < 0);
+    assert(ver("1.0.0-beta.11").compare(ver("1.0.0-rc.1")) < 0);
+    assert(ver("1.0.0-rc.1").compare(ver("1.0.0")) < 0);
+    assert(ver("1.0.0-1").compare(ver("1.0.0-alpha")) < 0); // numeric < alphanumeric
     assert(Version::parse("999999999").ok());
     assert(!Version::parse("1000000000").ok());
     assert(Version::parse("1.2.3.4").ok());
@@ -115,6 +123,17 @@ int main() {
     assert(!con(">2.0").satisfied_by(ver("2.0")));
     assert(con("<=2.0").satisfied_by(ver("2.0")));
     assert(!con("<=2.0").satisfied_by(ver("2.0.1")));
+    // Conjunctive ranges (AND semantics), !=, prerelease gating.
+    assert(con(">=1.2 <2.0").satisfied_by(ver("1.5")));
+    assert(!con(">=1.2 <2.0").satisfied_by(ver("2.0")));
+    assert(!con(">=1.2 <2.0").satisfied_by(ver("1.1")));
+    assert(con(">=1.0 !=1.5").satisfied_by(ver("1.6")));
+    assert(!con(">=1.0 !=1.5").satisfied_by(ver("1.5")));
+    assert(!con(">=1.0").satisfied_by(ver("1.0.0-beta")));
+    assert(con(">=1.0.0-beta").satisfied_by(ver("1.0.0-beta")));
+    assert(con(">=1.0.0-beta <1.0.0").satisfied_by(ver("1.0.0-rc.1")));
+    assert(VersionConstraint::parse(">=1.0 2.0").ok()); // bare clause = >=, valid
+    assert(!VersionConstraint::parse(">=1.0 <>2.0").ok());
     for (const char* op : {">=", "=", "<", ">", "<="}) {
         auto r = VersionConstraint::parse(op);
         assert(!r.ok() && r.error().category == ttmod::errcat::kSyntax &&

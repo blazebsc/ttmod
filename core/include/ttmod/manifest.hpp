@@ -47,11 +47,24 @@ struct DepEntry {
 };
 struct ConflictEntry {
     ModId id;
-    std::string reason; // user-facing why, may be empty
+    VersionConstraint constraint; // empty = conflicts with any version
+    std::string reason;           // user-facing why, may be empty
+};
+struct ProvidesEntry {
+    ModId id;
+    Version version; // version this mod provides AS that id ("" = 0.0.0)
 };
 struct DependencySpec {
     std::vector<DepEntry> depends;
     std::vector<ConflictEntry> conflicts;
+    // Alias ids this mod satisfies dependencies for (Fabric provides).
+    std::vector<ProvidesEntry> provides;
+    // Ordering-only edges (missing target = no edge, never blocks).
+    std::vector<ModId> load_after;
+    std::vector<ModId> load_before;
+    // Content-pack host (SMAPI ContentPackFor): files-only mod bound to
+    // a host mod; resolver adds a hard edge to the host.
+    std::optional<ModId> content_for;
 };
 struct OverrideSpec {
     // game path -> mod-rel replacement.
@@ -72,7 +85,8 @@ struct ModPresentation {
     std::string license;
     std::vector<std::string> authors;
     std::string homepage;
-    std::string icon; // mod-relative PNG path (metadata only for now)
+    std::string icon;      // mod-relative PNG path (metadata only for now)
+    std::string update_url; // catalog/update-check endpoint (metadata only)
 };
 // Declared execution environments + requested permissions (doc §§19-21).
 // Parsed and validated here; enforcement belongs to the runtimes that
@@ -245,13 +259,20 @@ struct RawManifest {
     std::optional<std::string> id, version, name, description, plugin, arch;
     std::optional<int> api, priority, package_format;
     std::optional<bool> enabled;
-    std::optional<std::string> license, homepage, icon;
+    std::optional<std::string> license, homepage, icon, update_url, content_for;
     std::optional<std::vector<std::string>> games;
     struct RawConflict {
         std::string id;
+        std::string version; // "" = any
         std::string reason;
     };
     std::optional<std::vector<RawConflict>> conflicts;
+    struct RawProvides {
+        std::string id;
+        std::string version; // "" = 0.0.0
+    };
+    std::optional<std::vector<RawProvides>> provides;
+    std::optional<std::vector<std::string>> load_after, load_before;
     std::optional<std::vector<std::string>> authors, runtimes, permissions;
     struct RawDep {
         std::string id;

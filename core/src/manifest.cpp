@@ -29,7 +29,8 @@ struct Notes {
 const char* const kKnownFields[] = {
     "id",      "version",        "name",    "description", "plugin",   "arch",        "api",     "priority",
     "enabled", "package_format", "games",   "conflicts",   "runtimes", "permissions", "depends", "files",
-    "config",  "entrypoints",    "license", "authors",     "homepage", "icon"};
+    "config",  "entrypoints",    "license", "authors",     "homepage", "icon",
+    "provides", "load_after",    "load_before", "content_for", "update_url"};
 
 bool known_field(const std::string& k) {
     for (auto* f : kKnownFields)
@@ -150,6 +151,36 @@ Result<RawManifest> read_raw_manifest(const std::string& text) {
     opt_str("license", raw.license);
     opt_str("homepage", raw.homepage);
     opt_str("icon", raw.icon);
+    opt_str("update_url", raw.update_url);
+    opt_str("content_for", raw.content_for);
+    opt_str_array("load_after", raw.load_after);
+    opt_str_array("load_before", raw.load_before);
+    if (auto it = j.find("provides"); it != j.end()) {
+        if (!it->is_array()) {
+            notes.add("provides: bad type");
+        } else {
+            std::vector<RawManifest::RawProvides> out;
+            for (auto& e : *it) {
+                RawManifest::RawProvides p;
+                if (e.is_string()) {
+                    p.id = e.get<std::string>();
+                } else if (e.is_object()) {
+                    auto idit = e.find("id");
+                    if (idit == e.end() || !idit->is_string()) { notes.add("provides: missing id"); continue; }
+                    p.id = idit->get<std::string>();
+                    if (auto vit = e.find("version"); vit != e.end()) {
+                        if (!vit->is_string()) { notes.add("provides: bad version type"); continue; }
+                        p.version = vit->get<std::string>();
+                    }
+                } else {
+                    notes.add("provides: bad entry type");
+                    continue;
+                }
+                out.push_back(std::move(p));
+            }
+            raw.provides = std::move(out);
+        }
+    }
     opt_str_array("authors", raw.authors);
     opt_str_array("games", raw.games);
     if (auto it = j.find("conflicts"); it != j.end()) {
@@ -168,6 +199,10 @@ Result<RawManifest> read_raw_manifest(const std::string& text) {
                         continue;
                     }
                     c.id = idit->get<std::string>();
+                    if (auto vit = e.find("version"); vit != e.end()) {
+                        if (!vit->is_string()) { notes.add("conflicts: bad version type"); continue; }
+                        c.version = vit->get<std::string>();
+                    }
                     if (auto rit = e.find("reason"); rit != e.end() && rit->is_string())
                         c.reason = rit->get<std::string>();
                 } else {
@@ -312,6 +347,7 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
 
     if (raw.name) m.presentation.name = *raw.name;
     if (raw.description) m.presentation.description = *raw.description;
+    if (raw.update_url) m.presentation.update_url = *raw.update_url;
     if (raw.license) m.presentation.license = *raw.license;
     if (raw.authors) m.presentation.authors = *raw.authors;
     if (raw.homepage) m.presentation.homepage = *raw.homepage;
@@ -343,7 +379,9 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
             if (std::find_if(m.deps.conflicts.begin(), m.deps.conflicts.end(),
                              [&](const ConflictEntry& e) { return e.id == id; }) != m.deps.conflicts.end())
                 return fail("duplicate conflicts: " + id.str(), errcat::kDuplicate);
-            m.deps.conflicts.push_back(ConflictEntry{std::move(id), c.reason});
+            auto cvc = VersionConstraint::parse(c.version);
+            if (!cvc.ok()) return fail("bad conflicts version: " + cvc.error().message, errcat::kSyntax);
+            m.deps.conflicts.push_back(ConflictEntry{std::move(id), std::move(cvc).value(), c.reason});
         }
     }
 
@@ -387,6 +425,52 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
             if (!vc.ok()) return fail("bad depends version: " + vc.error().message, errcat::kSyntax);
             m.deps.depends.push_back(DepEntry{std::move(id), std::move(vc).value(), d.optional, d.reason});
         }
+    }
+
+    if (raw.provides) {
+        for (auto& p : *raw.provides) {
+            auto pid = ModId::parse(p.id);
+            if (!pid.ok()) return fail("bad provides: " + p.id, errcat::kType);
+            ModId id = std::move(pid).value();
+            if (id == m.identity.id) return fail("provides own id: " + id.str(), errcat::kType);
+            if (std::find_if(m.deps.provides.begin(), m.deps.provides.end(),
+                             [&](const ProvidesEntry& e) { return e.id == id; }) != m.deps.provides.end())
+                return fail("duplicate provides: " + id.str(), errcat::kDuplicate);
+            if (std::find_if(m.deps.depends.begin(), m.deps.depends.end(),
+                             [&](const DepEntry& e) { return e.id == id; }) != m.deps.depends.end())
+                return fail("provides and depends: " + id.str(), errcat::kType);
+            if (std::find_if(m.deps.conflicts.begin(), m.deps.conflicts.end(),
+                             [&](const ConflictEntry& e) { return e.id == id; }) != m.deps.conflicts.end())
+                return fail("provides and conflicts: " + id.str(), errcat::kType);
+            auto ver = Version::parse(p.version);
+            if (!ver.ok()) return fail("bad provides version: " + ver.error().message, errcat::kSyntax);
+            m.deps.provides.push_back(ProvidesEntry{std::move(id), std::move(ver).value()});
+        }
+    }
+
+    auto build_order_list = [&](const std::optional<std::vector<std::string>>& raw_list, const char* what,
+                                std::vector<ModId>& dst) -> std::optional<Error> {
+        if (!raw_list) return std::nullopt;
+        for (auto& s : *raw_list) {
+            auto parsed_id = ModId::parse(s);
+            if (!parsed_id.ok()) return fail(std::string("bad ") + what + ": " + s, errcat::kType).error();
+            ModId id = std::move(parsed_id).value();
+            if (id == m.identity.id) return fail(std::string(what) + " self: " + id.str(), errcat::kType).error();
+            if (std::find(dst.begin(), dst.end(), id) != dst.end())
+                return fail(std::string("duplicate ") + what + ": " + id.str(), errcat::kDuplicate).error();
+            dst.push_back(std::move(id));
+        }
+        return std::nullopt;
+    };
+    if (auto e = build_order_list(raw.load_after, "load_after", m.deps.load_after)) return Result<ModManifest>::fail(*e);
+    if (auto e = build_order_list(raw.load_before, "load_before", m.deps.load_before)) return Result<ModManifest>::fail(*e);
+
+    if (raw.content_for) {
+        auto hid = ModId::parse(*raw.content_for);
+        if (!hid.ok()) return fail("bad content_for: " + *raw.content_for, errcat::kType);
+        ModId id = std::move(hid).value();
+        if (id == m.identity.id) return fail("content_for self: " + id.str(), errcat::kType);
+        m.deps.content_for = std::move(id);
     }
 
     if (raw.files) {
