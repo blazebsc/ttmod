@@ -248,6 +248,22 @@ Notable because it proves several things we care about:
   — restores S2 Crowd Play online and adds it to S1. Multiplayer choice
   voting over the network on a single-player engine: the most
   TTMod-shaped external project on the page; worth a look for hooks.
+  (Cloned locally 2026-12-15 and read: **not** a TTMod mod — it's a
+  parallel loader. Season-specific `dinput8.dll` proxies (S1 32-bit,
+  S2 64-bit — confirming S2's exe is x64) launch a separate C# host
+  exe that watches the game process, serves phone voting over HTTP
+  (S1 port 26844 / S2 26845; loopback game-control 17861/17862),
+  and optionally exposes it via a bundled `cloudflared` Quick
+  Tunnel. The installer hash-checks the GOG builds, applies bundled
+  xdelta3 patches to the player's own archives in a temp dir to
+  regenerate patched Lua sidecars (same no-game-content pattern as
+  our skip-intro generator), and installs loose sidecar archives +
+  a SHA-256 ownership manifest with a matching uninstaller.
+  Polling is plain HTTP `/api/state` every ~400 ms, no WebSockets;
+  room state is in-memory only. **License: PolyForm Noncommercial
+  1.0** — reference only, code cannot be reused in MIT ttmod, and
+  the release EXE cannot be rebuilt from a public checkout (private
+  generated sidecars/patches are intentionally omitted).)
 - Ultrawide: S1 via Flawless Widescreen's *Wolf Among Us* profile; S2
   via PhantomGamers' TellTale Widescreen Patcher (github). PC only.
 - **Netflix Reshade** preset (572277) — recreates Netflix lighting via
