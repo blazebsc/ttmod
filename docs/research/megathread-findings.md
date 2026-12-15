@@ -136,6 +136,28 @@ PDALife route (.apk + .obb + data + Telltale folder).
   official `.mod` (Config S1) and diff its structure against ours.**
   That single artifact answers the Android data-mod question.
 
+**Answered 2026-12-15** (downloaded Config S1 v1.0.1 + Debug Menu
+S1 v1.0.0 `.mod` samples via the site's fastcloud links):
+- Structure: zip with ONE top folder (`Config/`, `DebugMenu/`)
+  holding `mod.json` `{id, name, version, game: "mcsm-season1",
+  description}`, `lang/*.json`, `lua/*.lua`, and optionally
+  `resources/*.ttarch2` + `_resdesc_50_*.lua` (loose game-file
+  payloads the loader installs).
+- Loader API is a rich injected `MCSM` Lua object (mod chunks are
+  called as `local MCSM, mod = ...`, re-run after every scene load
+  by the loader's core.lua): `MCSM.AddSettingsEntry`,
+  `HideSettingsEntry`, `AddWideButton`, `AddInfoRow`, `Text`,
+  `Version`, `Mods` (installed list), `InPauseMenu()`, `Log`, and
+  cross-mod registration via `MCSM.ConfigRows[name] = fn` (the
+  Debug Menu mod adds its Config row that way).
+- **Not TTMod-compatible as-is**: different manifest field
+  (`game` singular vs our `games[]`), no entrypoints convention
+  (loader runs `lua/*.lua`), different API namespace. A TTMod→Android
+  shim (wrapper mod providing `ttmod.*` over `MCSM.*`) or a converter
+  tool is the bridge; the patched-bundle `.apks` recon (still
+  downloading) will show where core.lua lives and how `resources/`
+  payloads are installed.
+
 ### iOS
 
 - S1: **1.7.0** is the one to get; 1.4.0 is a fallback for 32-bit iOS
