@@ -142,7 +142,12 @@ merged into one ranked backlog. Convergent items first.
 ### P0 — do next (cheap, high leverage)
 1. **Ship the `ttmod` CLI in the release zip** (+ one named framework
    zip). Quickstart assumes the CLI exists; authors can't get it.
-   (DX#1, EU#2)
+   (DX#1, EU#2) — **Revised 2026-12-15**: players don't need the CLI
+   at all (menu covers list/enable/config; release script is its only
+   internal consumer). Ship it only as a separate clearly-labeled
+   dev-kit asset for authors (`new`/`check`); player zip stays the
+   2 DLLs. If mcsm-mods CI packaging lands, `package` commands go
+   internal-only.
 2. **`ttmod check <moddir>` preflight** — manifest parse, entrypoint/
    plugin existence, arch check, Lua syntax check where available;
    fix `package validate <folder>`'s misleading "package too large".

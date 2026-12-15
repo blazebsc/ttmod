@@ -12,6 +12,11 @@ folder, then quit.
 
 ## 2. Scaffold a mod (1 minute)
 
+The `ttmod` CLI is an author/dev tool (players never need it —
+the in-game Mods menu does everything). Get it from the releases
+page's **dev-kit** asset, or build it from the repo
+(`cmake --build build --target ttmod`); then:
+
 ```
 ttmod new my.first.mod mods-src/my-first-mod
 ```
