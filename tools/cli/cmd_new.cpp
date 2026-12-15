@@ -64,7 +64,7 @@ ttmod.config.set('level', level + 1)
 const char* kGameMain = R"lua(-- %ID% — runs on the GAME's own Lua states (5.2 semantics:
 -- no _G, no type()/error()/tostring() on menu-state globals).
 -- Wrap engine calls in pcall: click callbacks swallow errors.
-ttmod_menu_log('%ID%: hello from game Lua')
+if ttmod_menu_log then ttmod_menu_log('%ID%: hello from game Lua') end
 )lua";
 
 const char* kPluginCpp = R"cpp(// %ID% — native TTMod plugin skeleton.

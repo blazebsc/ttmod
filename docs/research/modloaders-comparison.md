@@ -131,6 +131,95 @@ in log + menu hint row + `ttmod.mods.get`. Remaining gaps:
 phase-contract documentation, typed inter-mod API discovery,
 template generator.
 
+## Four-audit synthesis (2026-12-15, subagents on Muse Ember)
+
+Four parallel audits (standards / mod-author DX / end-user /
+more-loaders hunt: SMAPI, Vortex hardlinks, tModLoader packs,
+CyberEngineTweaks returned-table API, Godot profiles, Quilt nested
+jars, Sinytra shim pattern, Doorstop flag-twins, OpenMW order-list)
+merged into one ranked backlog. Convergent items first.
+
+### P0 — do next (cheap, high leverage)
+1. **Ship the `ttmod` CLI in the release zip** (+ one named framework
+   zip). Quickstart assumes the CLI exists; authors can't get it.
+   (DX#1, EU#2)
+2. **`ttmod check <moddir>` preflight** — manifest parse, entrypoint/
+   plugin existence, arch check, Lua syntax check where available;
+   fix `package validate <folder>`'s misleading "package too large".
+   Highest author ROI. (DX#3)
+3. **Plugin scaffold that builds**: CMakeLists/build script in
+   `--kind plugin` output + SDK-headers zip; `package create` warns
+   when a declared plugin is missing (today it silently writes an
+   invalid zip). Until then, demote `--kind plugin` in docs. (DX#2)
+4. **Install page rewrite**: Windows (Browse local files) and
+   Proton side-by-side, exact launch option
+   `WINEDLLOVERRIDES="dinput8.dll=n,b" %command%` (present in
+   research/Amethyst JSON, absent from install.md), "wrong build =
+   game still plays, mods idle" up front, unsigned-DLL guidance.
+   (EU#1/#12/#13)
+5. **Crash recovery without the menu**: double-click
+   DISABLE/RE-ENABLE-MODS bats (rename mods/ + safe-mode file),
+   accept `safe-mode.txt`/`menu-disabled.txt` (hidden extensions!),
+   then auto-safe-mode after unclean exit if demand shows.
+   (EU#4)
+6. **Error strings that name the fix**: permission errors append
+   "add X to permissions in manifest.json and restart"; invalid
+   config values log a warning instead of silent default;
+   Blocked rows end with the next action + homepage URL. (DX#5, EU#6)
+7. **Examples index README** ("I want X → copy Y → expect log Z"),
+   expected outputs for the top five, Way 5 repointed to the
+   minimal plugin example, one manifest exemplifying optional dep
+   + reason. (DX#7)
+8. **Phase contract in api-policy tiers** (orders already exist:
+   plan/store → plugins → TTMod scripts → telltale queue).
+   Docs-only. (Standards#1)
+
+### P1 — next tier
+9. **Conjunctive version ranges** (`>=1.2 <2.0`, `!=`) + versioned
+   conflicts — freeze-point grammar, additive. (Standards#2)
+10. **`ttmod.d.lua` annotation stub** shipped in lua/luau scaffolds
+    and the SDK zip (UE4SS Types.lua pattern). (DX#8)
+11. **`ttmod dev install` + `ttmod log --follow --mod <id>`**
+    (last-run-isolated, filtered) — debug loop without full
+    hot-reload. (DX#4)
+12. **Support bundle bat** (logs + mod list + versions → zip on
+    Desktop) and symptom-first troubleshooting (created 2026-12-15
+    from install §8). (EU#5, DX#6)
+13. **Manifest reference page** + lua.md restructure (shipped API
+    first, archaeology below); fix the stale "conflicts keep the
+    winner" table row vs reject-all policy. (DX#6)
+14. **`provides[]` aliases** for shim/compat mods — build at first
+    shim demand. (Standards#3)
+15. **Content-pack kind** (SMAPI pattern): entrypoint-less mods
+    bound to a host id — mostly declaration over today's files{}
+    mods. (Hunt#1)
+16. **Skin-first player quickstart**: lead with the converter flow
+    (drag PNG → mod), retitle the author quickstart. (EU#7, DX#10)
+
+### P2 — demand-gated / manager-side
+17. **Inter-mod API versioning** (declared `register_api` surface +
+    version in `ttmod.mods.get`) — build at second consumer.
+    (Standards#4, Hunt#4 CET returned-table)
+18. **Update metadata**: manifest `update_url`/catalog-shaped JSON,
+    rendered from a local catalog file only — no loader network.
+    (Standards#5)
+19. **Profiles** (Godot pattern): named enabled-sets in menu over
+    existing toggles; **pack file** (tModLoader `enabled.json`
+    against catalog.json). (Hunt#3/#5)
+20. **Ordering edges** (`load_before/after`): build at first
+    init-order bug between independent mods. (Standards#6)
+21. **Prerelease-aware compare**: only bundled with #9, loudly —
+    changes existing verdicts. (Standards#7)
+
+Explicitly rejected by all four audits: loader-side downloading/
+networking, in-game console, true hot-reload (init side effects,
+no teardown contract), debugger-attach tooling, manual order
+lists as primary mechanism, crash-on-missing-deps.
+
+Fixed same-day from audit finds: `--kind game` scaffold now guards
+`ttmod_menu_log`; `troubleshooting.md` created (was linked but
+missing); install §8 now points to it.
+
 ## Deliberate non-goals (confirmed by comparison)
 
 - **General patch framework** (Harmony/Mixin analogues): leaders
