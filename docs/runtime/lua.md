@@ -1,5 +1,12 @@
 # Lua / script runtimes (shipped: TTMod Lua VM, Luau VM, telltale game.lua)
 
+> **Writing a script mod?** Start at
+> [TTMod Lua mods](#ttmod-lua-mods-pr-30-wiring--the-recommended-scripting-path)
+> below for the API surface, permissions, and guarantees. The
+> sections above it are the engineering record (what was proven,
+> in what order) — useful archaeology, not the API contract.
+> Manifest fields: [manifest.md](manifest.md).
+
 ## What is proven
 > 2026-10-01 update: the in-game Mods menu SHIPPED using this bridge -
 > Menu_Add wrapper + Lua screens live in the game's menu state. All verified
@@ -87,8 +94,9 @@ writes are invisible to other mods, `ttmod.*` is shared.
   caller's own file);
   `ttmod.mods.list()` / `ttmod.mods.get(id)` → installed-mod rows
   `{id, version, enabled, has_plugin, packaged, recommend, license,
-  authors, homepage}` (`recommend` = soft-dependency notice or "";
-  get returns nil for unknown ids) - **gated**: the calling mod's manifest must declare
+  authors, homepage, update_url, apis}` (`recommend` = soft-dependency
+  notice or ""; `apis` = declared native API versions from
+  `register_api2`, name → version; get returns nil for unknown ids) - **gated**: the calling mod's manifest must declare
   `"permissions": ["mods.read"]`, else the call fails with
   `mods.read not granted` (PR 17 per-env capability filtering; outside
   an entrypoint run, framework code is trusted);

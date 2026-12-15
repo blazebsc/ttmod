@@ -50,6 +50,12 @@ case). The log agrees: `logs/ttmod.log` starts with
 Drop a `.zip` file (or an unpacked mod folder with `manifest.json`) into
 `mods/` and launch the game. No commands needed.
 
+**Want your own Minecraft skin on Jesse?** You don't edit game files:
+the [skin converter](https://github.com/blazebsc/mcsm-mods/tree/master/tools/skin-converter)
+turns a 64×64 Java skin PNG into a ready mod (drag the PNG onto
+`convert-skin.bat`), body + face + hair. Drop the result into
+`mods/`, launch, pick the bottom-middle portrait.
+
 ```text
 Minecraft Story Mode/mods/
 ├── SomeMod.zip           # packaged: just drop it in
