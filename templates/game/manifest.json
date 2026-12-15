@@ -1,0 +1,11 @@
+{
+    "id": "my.first.mod",
+    "name": "My First Mod",
+    "version": "1.0.0",
+    "description": "TODO: what does this mod do?",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["telltale-lua"],
+    "license": "MIT",
+    "entrypoints": {"telltale-lua": "game.lua"}
+}

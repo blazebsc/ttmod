@@ -104,6 +104,36 @@ Example resource mod template.
 Only replace files you understand; keep the original game files untouched
 (they stay untouched - overrides live in your mod).
 EOF
+# Mod templates zip: the same folders `ttmod new` embeds (templates/).
+# Unzip, pick a kind, rename the placeholder id my.first.mod, drop in mods/.
+TDIR="/tmp/opencode/rel_templates"
+rm -rf "$TDIR"
+mkdir -p "$TDIR"
+for k in lua luau game plugin; do
+  mkdir -p "$TDIR/$k"
+  cp -r "$T/templates/$k/." "$TDIR/$k/"
+  cp "$T/templates/_shared/ttmodw" "$T/templates/_shared/ttmodw.bat" "$TDIR/$k/"
+  mkdir -p "$TDIR/$k/.ttmod"
+  cp "$T/templates/_shared/.ttmod/ttmod-version" "$TDIR/$k/.ttmod/"
+done
+cat > "$TDIR/README.txt" <<'EOF'
+TTMod mod templates. Pick a folder (lua / luau / game / plugin), copy it
+anywhere, replace the placeholder id "my.first.mod" with your own unique
+id everywhere in the folder, edit the code, then drop the folder into
+your game folder's mods/ directory. Validate first with ./ttmodw check .
+(Windows: ttmodw.bat check .) - it downloads the pinned ttmod CLI on
+first use, nothing to install. "plugin" needs a build step (see its
+README/CMakeLists.txt).
+EOF
+python3 -c "
+import pathlib, sys, zipfile
+root = pathlib.Path(sys.argv[1])
+z = zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED)
+for p in sorted(root.rglob('*')):
+    if p.is_file():
+        z.write(p, p.relative_to(root).as_posix())
+z.close()
+" "$TDIR" "$R/ttmod-templates-$VER.zip" || exit 1
 cp "$T/LICENSE" "$R/LICENSE.txt"
 cp "$T/docs/third-party.md" "$R/THIRD-PARTY.txt"
 cat > "$R/README.txt" <<EOF
@@ -115,6 +145,10 @@ INSTALL
 3. Drop .zip files from examples/ (or your own) into mods/.
    Example mods ship disabled - enable them in the in-game Mods menu.
 4. Launch the game. See logs/ttmod.log to confirm mods loaded.
+
+MAKE YOUR OWN: ttmod-templates-$VER.zip (repo root) contains starter
+mod folders for lua/luau/game-lua/native-plugin - unzip, rename the
+placeholder id, edit, drop into mods/.
 
 UNINSTALL: delete the two DLLs (plus mods/, config/, logs/, ttmod/ if wanted).
 Game files are never modified.

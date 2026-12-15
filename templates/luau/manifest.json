@@ -1,0 +1,14 @@
+{
+    "id": "my.first.mod",
+    "name": "My First Mod",
+    "version": "1.0.0",
+    "description": "TODO: what does this mod do?",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["luau"],
+    "license": "MIT",
+    "config": [
+        {"key": "level", "type": "int", "label": "Level", "default": 1, "min": 0, "max": 99, "step": 1}
+    ],
+    "entrypoints": {"luau": "main.luau"}
+}

@@ -30,6 +30,10 @@ syntax, plugin arch — without launching the game:
 ./ttmodw check .
 ```
 
+No CLI at all? The release zip `ttmod-templates-<ver>.zip` contains
+the same four starters as plain folders: unzip, pick lua/luau/game/
+plugin, rename the placeholder id `my.first.mod`, drop into `mods/`.
+
 That writes a complete, valid mod folder: `manifest.json`,
 `main.lua` with a working example (logging + a persisted config
 value), and a README. Other kinds: `--kind luau` (typed Luau),

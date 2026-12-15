@@ -1,0 +1,18 @@
+#!/bin/sh
+# ttmodw — project-local ttmod CLI launcher (no PATH install needed).
+set -e
+cd "$(dirname "$0")"
+VER=$(cat .ttmod/ttmod-version 2>/dev/null | tr -d ' \r\n')
+BIN=""
+for cand in "$TTMOD_CLI" "./ttmod" "./ttmod.exe" "$HOME/.cache/ttmod/$VER/ttmod" "$HOME/.cache/ttmod/$VER/ttmod.exe"; do
+  if [ -n "$cand" ] && [ -x "$cand" ]; then BIN="$cand"; break; fi
+done
+if [ -z "$BIN" ]; then
+  DEST="$HOME/.cache/ttmod/$VER"
+  mkdir -p "$DEST"
+  URL="https://github.com/blazebsc/ttmod/releases/download/v$VER/ttmod-cli-$VER-linux-x64"
+  curl -fsSL "$URL" -o "$DEST/ttmod" || wget -q "$URL" -O "$DEST/ttmod"
+  chmod +x "$DEST/ttmod"
+  BIN="$DEST/ttmod"
+fi
+exec "$BIN" "$@"

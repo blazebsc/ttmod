@@ -1,0 +1,12 @@
+{
+    "id": "my.first.mod",
+    "name": "My First Mod",
+    "version": "1.0.0",
+    "description": "TODO: what does this mod do?",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "plugin": "plugins/my.first.mod.dll",
+    "arch": "x86",
+    "runtimes": ["native"],
+    "license": "MIT"
+}

@@ -91,6 +91,18 @@ add_executable(ttmod
   tools/cli/cmd_mods.cpp
   tools/cli/cmd_new.cpp
   tools/cli/cmd_check.cpp)
+# Embedded mod templates for `ttmod new` (same folders ship as the
+# release templates zip — single source of truth under templates/).
+find_package(Python3 COMPONENTS Interpreter)
+file(GLOB_RECURSE TTMOD_TEMPLATE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/templates/*)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ttmod_templates.h
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/embed_templates.py
+    ${CMAKE_SOURCE_DIR}/templates ${CMAKE_CURRENT_BINARY_DIR}/ttmod_templates.h
+  DEPENDS ${TTMOD_TEMPLATE_FILES} ${CMAKE_SOURCE_DIR}/tools/embed_templates.py
+  COMMENT "Embedding mod templates")
+add_custom_target(ttmod_templates_h DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ttmod_templates.h)
+add_dependencies(ttmod ttmod_templates_h)
+target_include_directories(ttmod PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 # CLI links the language libs ONLY for `ttmod check` syntax validation
 # (lua54 load-only compile; luau_compile from luacode.h). No VM runs,
 # no bindings install — core stays VM-free as before.
