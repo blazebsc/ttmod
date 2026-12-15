@@ -3,20 +3,23 @@
 // Return 0 on success. host->log may be called during init.
 // v2 appended subscribe/unsubscribe; v3 appended get_state;
 // v4 appends get_mod_count/get_mod_info; v5 appends queue_ui_chunk;
-// v6 appends register_api (native script bindings, PR 34).
+// v6 appends register_api (native script bindings, PR 34);
+// v7 appends register_api2 (same, with a caller-declared API version
+// string recorded for ttmod.mods.get consumers).
 // Older plugins keep working.
 #pragma once
 
 #include <stddef.h>
 #include <stdint.h>
 
-#define TTMOD_PLUGIN_API_VERSION 6
+#define TTMOD_PLUGIN_API_VERSION 7
 #define TTMOD_PLUGIN_API_V1 1
 #define TTMOD_PLUGIN_API_V2 2
 #define TTMOD_PLUGIN_API_V3 3
 #define TTMOD_PLUGIN_API_V4 4
 #define TTMOD_PLUGIN_API_V5 5
 #define TTMOD_PLUGIN_API_V6 6
+#define TTMOD_PLUGIN_API_V7 7
 
 #ifdef __cplusplus
 extern "C" {
@@ -124,6 +127,12 @@ struct ttmod_host {
     // (matches the no-unload policy - PR 21).
     int (*register_api)(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
                         int max_args);
+    // v7: register_api with a declared API version string (e.g. "2.1").
+    // Recorded per binding and surfaced via ttmod.mods.get rows ("apis")
+    // so consumers can check a provider's surface before calling.
+    // NULL version registers as unversioned. Same forcing/dup rules.
+    int (*register_api2)(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
+                         int max_args, const char* api_version);
 };
 
 // Menu entry for get_mod_info (M11 overlay menus).

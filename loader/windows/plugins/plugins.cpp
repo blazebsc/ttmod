@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -67,8 +68,14 @@ static int host_subscribe(int event_id, ttmod_event_cb cb, void* ctx) {
 // (which forces the native/<id> namespace, rejects dupes and bad arity)
 // and installs on the live VM when there is one (Null accepts, real
 // backend trampolines). Returns the slot token, or -1.
-static int host_register_api(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
-                             int max_args) {
+// v7: declared API versions per (plugin id, binding name), recorded by
+// register_api2 and read back via ttmod.mods.get rows ("apis").
+static std::map<std::pair<std::string, std::string>, std::string> g_api_versions;
+
+static int host_register_api2(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
+                              int max_args, const char* api_version);
+static int host_register_api_impl(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
+                                  int max_args, const char* api_version) {
     if (!g_owner || !g_current_plugin || !ns || !name || !cb) return -1;
     const std::string id = g_current_plugin->id;
     ttmod::ApiKey key;
@@ -81,6 +88,8 @@ static int host_register_api(const char* ns, const char* name, ttmod_native_cb c
         diag("bind-failed", id, key.dotted() + ": " + tok.error().message);
         return -1;
     }
+    if (api_version)
+        g_api_versions[{id, name}] = api_version;
     // Install on both live VMs (PR 31): Lua first (must succeed), then
     // Luau when present - same key, same token, both trampolines dispatch
     // through the one registry entry.
@@ -100,7 +109,25 @@ static int host_register_api(const char* ns, const char* name, ttmod_native_cb c
     return (int)tok.value();
 }
 
+static int host_register_api(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
+                             int max_args) {
+    return host_register_api_impl(ns, name, cb, ctx, min_args, max_args, nullptr);
+}
+
+static int host_register_api2(const char* ns, const char* name, ttmod_native_cb cb, void* ctx, int min_args,
+                              int max_args, const char* api_version) {
+    return host_register_api_impl(ns, name, cb, ctx, min_args, max_args, api_version);
+}
+
 } // namespace
+
+// Declared API versions for one plugin id: (binding name, version).
+std::vector<std::pair<std::string, std::string>> plugins_api_versions(const std::string& plugin_id) {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (auto& [key, ver] : g_api_versions)
+        if (key.first == plugin_id) out.emplace_back(key.second, ver);
+    return out;
+}
 
 void plugins_init(const std::vector<ScannedMod>& all, const char* profile_id, const char* game, int season,
                   const char* log_path, ttmod::RuntimeOwner* owner) {
@@ -142,7 +169,8 @@ void plugins_init(const std::vector<ScannedMod>& all, const char* profile_id, co
                             ttmod_win::menumods_queue_ui_chunk,
                             (uint32_t)sizeof(ttmod_host),
                             0,
-                            host_register_api};
+                            host_register_api,
+                            host_register_api2};
     g_owner = owner;
     for (auto& s : all) {
         const ttmod::ModManifest& m = s.manifest;

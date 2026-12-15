@@ -15,7 +15,7 @@ int main() {
     // with project() and TTMOD_PLUGIN_API_VERSION). If the ABI revs, this
     // fails until all three move - that is the point.
     assert(ttmod::kApiVersion == TTMOD_PLUGIN_API_VERSION);
-    assert(TTMOD_PLUGIN_API_VERSION == 6);
+    assert(TTMOD_PLUGIN_API_VERSION == 7);
     // Layout, append-only order: api_version first, negotiation pair last.
     // Relative order only - absolute offsets differ between Win32 x86 (the
     // ABI target, 4-byte pointers) and the LP64 test host, so no exact

@@ -13,5 +13,7 @@ void plugins_init(const std::vector<ScannedMod>& all, const char* profile_id, co
 // framework. Plugin register_api installs on it too, so ttmod.native.*
 // bindings work from Luau mods. Null (default) = no Luau VM.
 void plugins_set_luau_vm(ttmod::ScriptVm* vm);
+// Declared API versions from register_api2: (binding name, version).
+std::vector<std::pair<std::string, std::string>> plugins_api_versions(const std::string& plugin_id);
 } // namespace ttmod_win
 #endif

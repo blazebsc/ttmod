@@ -570,6 +570,11 @@ static ttmod::Value plan_row_value(const PlanRow& r) {
         }
         fields->emplace_back("authors", ttmod::Value::string(authors));
         fields->emplace_back("homepage", ttmod::Value::string(p.homepage));
+        fields->emplace_back("update_url", ttmod::Value::string(p.update_url));
+        auto apis = std::make_shared<ttmod::Value::Fields>();
+        for (auto& [name, ver] : ttmod_win::plugins_api_versions(r.id))
+            apis->emplace_back(name, ttmod::Value::string(ver));
+        fields->emplace_back("apis", ttmod::Value::object(apis));
     }
     return ttmod::Value::object(fields);
 }
