@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -194,6 +195,21 @@ static int __cdecl fn_set_enabled(lua_State* L) {
     return 0;
 }
 
+// Reset one mod's config to manifest defaults: delete its values file
+// (schema defaults take over on next read). Id validated like set_value
+// (it becomes a filename). Missing file is success (already default).
+static int __cdecl fn_reset_config(lua_State* L) {
+    const char* id = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    if (!id || !id[0] || !ttmod::is_valid_mod_id(id)) {
+        emit("menumods: reset-config rejected bad id");
+        return 0;
+    }
+    std::error_code ec;
+    std::filesystem::remove(std::filesystem::path(g_gamedir) / "config" / (std::string(id) + ".json"), ec);
+    emit(std::string("menumods: reset config for ") + id + " (restart applies)");
+    return 0;
+}
+
 static int __cdecl fn_set_value(lua_State* L) {
     const char* id = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
     const char* key = g_tolstring ? g_tolstring(L, 2, nullptr) : nullptr;
@@ -324,6 +340,7 @@ void menumods_register(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pca
     reg_fn(L, pushcclosure, setglobal, fn_refresh, "ttmod_menu_refresh");
     reg_fn(L, pushcclosure, setglobal, fn_set_enabled, "ttmod_menu_set_enabled");
     reg_fn(L, pushcclosure, setglobal, fn_set_value, "ttmod_menu_set_value");
+    reg_fn(L, pushcclosure, setglobal, fn_reset_config, "ttmod_menu_reset_config");
     reg_fn(L, pushcclosure, setglobal, fn_log, "ttmod_menu_log");
     reg_fn(L, pushcclosure, setglobal, fn_palette, "ttmod_menu_palette");
     // Replay plugin chunks ON THE MENU STATE. The LoadResource drain already ran

@@ -1609,12 +1609,21 @@ function Menu_Mods_Select(id)
         -- no row (the common case stays byte-identical).
         if m.warning ~= nil and m.warning ~= '' then
             local w = Menu_Add(ListButton, 'warn', 'label_OK', 'Menu_Mods_Noop()')
-            setlabel(w, 'Blocked: ' .. tostring(m.warning))
+            local wtext = 'Blocked: ' .. tostring(m.warning)
+            if m.homepage ~= nil and m.homepage ~= '' then
+                wtext = wtext .. ' — ' .. tostring(m.homepage)
+            end
+            setlabel(w, wtext)
         end
         local st = m.enabled and 'ON' or 'OFF'
         local en = Menu_Add(ListButton, 'enabled', 'label_OK',
             'Menu_Mods_Toggle("' .. cbquote(m.id) .. '")')
         setlabel(en, 'Enabled: ' .. st)
+        if m.config ~= nil and #m.config > 0 then
+            local rst = Menu_Add(ListButton, 'reset', 'label_OK',
+                'Menu_Mods_ResetConfig("' .. cbquote(m.id) .. '")')
+            setlabel(rst, 'Reset settings')
+        end
         if m.config ~= nil and #m.config > 0 then
             -- Config rows paged like the mod list (fixed row budget):
             -- pg from the menu tag, falling back to the global.
@@ -1921,6 +1930,15 @@ function Menu_Mods_RefreshDetails()
         end
     end
     return false
+end
+
+function Menu_Mods_ResetConfig(id)
+    if ttmod_menu_reset_config ~= nil then
+        ttmod_menu_reset_config(tostring(id))
+    end
+    if Menu_Mods_RefreshDetails() then return end
+    Menu_Pop()
+    Menu_Mods_Select(id)
 end
 
 function Menu_Mods_Toggle(id)
