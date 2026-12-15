@@ -1,5 +1,8 @@
 # Making mods
 
+New here? [`ttmod new <id> <dir>`](quickstart.md) scaffolds a working
+mod folder in seconds — start there, come back for depth.
+
 Five ways, simplest first. Every way needs the framework installed once
 ([Install](install.md)) and a folder or `.zip` in the game's `mods/`.
 After every launch, confirm in `logs/ttmod.log` — each way below tells
@@ -20,8 +23,34 @@ All five share one manifest. Minimum that always works:
 
 `api` is the oldest framework you need (`1` unless you use newer
 features; today newest is `6`). `id` is lowercase-with-dots, unique
-across all your mods. If two installed mods share an id, the unpacked
-folder wins and the rest are skipped (logged, game unaffected).
+across all your mods. If two installed mods share an id, **all**
+instances are rejected (logged + shown in the menu as Blocked) —
+rename one of them; there is no silent winner.
+
+## Load phases (what runs when)
+
+One launch, in order — author code only runs in phases 5–7:
+
+1. **Profile gate** — unsupported builds idle with a log line; no
+   mod code runs.
+2. **Discovery + manifest validation** — bad manifests are skipped
+   with logged reasons.
+3. **Resolution** — dependencies, conflicts, duplicates, cycles;
+   load order is topological (dependencies first).
+4. **Cache sync** — packaged `.zip` mods are unpacked once.
+5. **Native plugins** init in load order (export
+   `ttmod_plugin_init`).
+6. **Script entrypoints** run: `lua`/`luau` on TTMod's own VMs at
+   framework init (the menu store already exists, so
+   `ttmod.mods.list()` sees the current plan); `telltale-lua`
+   (`game.lua`) entrypoints run later, on the game's own Lua
+   states as they load.
+7. **Per-launch reads** — config values are read at call time
+   (`ttmod.config.get*`), so menu edits apply on next launch
+   without restart of the game process beyond the usual one.
+
+Editor note: code/config changes need a game restart to take
+effect (mods load once per launch; enable/disable too).
 
 ## Way 1: replace game files (no code)
 

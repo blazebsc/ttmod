@@ -88,7 +88,8 @@ add_executable(ttmod
   tools/cli/cmd_package.cpp
   tools/cli/cmd_inspect.cpp
   tools/cli/cmd_map.cpp
-  tools/cli/cmd_mods.cpp)
+  tools/cli/cmd_mods.cpp
+  tools/cli/cmd_new.cpp)
 target_link_libraries(ttmod PRIVATE ttmod_core)
 ttmod_apply_warnings(ttmod)
 ttmod_apply_sanitizers(ttmod)

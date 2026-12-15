@@ -7,3 +7,4 @@ int cmd_package(int argc, char** argv);
 int cmd_inspect(int argc, char** argv);
 int cmd_map(int argc, char** argv);
 int cmd_mods(int argc, char** argv);
+int cmd_new(int argc, char** argv);

@@ -6,6 +6,7 @@
 //   ttmod mods list <gamedir>
 //   ttmod mods info <gamedir> <id>
 //   ttmod mods enable|disable <gamedir> <id>
+//   ttmod new <id> <dir> [--kind lua|luau|game|plugin]
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -13,13 +14,14 @@
 #include "commands.hpp"
 
 int cmd_usage() {
-    std::puts("usage: ttmod <detect|package|inspect|map> ...\n"
+    std::puts("usage: ttmod <detect|package|inspect|map|mods|new> ...\n"
               "  detect <exe>\n"
               "  package create <moddir> <out.zip>\n"
               "  package validate <file>\n"
               "  package info <file>\n"
               "  inspect <file.ttarch2>\n"
-              "  map <ttmod.log>");
+              "  map <ttmod.log>\n"
+              "  new <id> <dir> [--kind lua|luau|game|plugin]");
     return 2;
 }
 
@@ -31,5 +33,6 @@ int main(int argc, char** argv) {
     if (cmd == "inspect") return cmd_inspect(argc - 2, argv + 2);
     if (cmd == "map") return cmd_map(argc - 2, argv + 2);
     if (cmd == "mods") return cmd_mods(argc - 2, argv + 2);
+    if (cmd == "new") return cmd_new(argc - 2, argv + 2);
     return cmd_usage();
 }
