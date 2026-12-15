@@ -1,0 +1,11 @@
+{
+    "id": "state.snap",
+    "name": "State Snapshot",
+    "version": "1.0.0",
+    "description": "Cross-mod introspection: game.state() counters plus mods.get() on another installed mod.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "permissions": ["mods.read", "game.read"],
+    "entrypoints": {"lua": "main.lua"}
+}

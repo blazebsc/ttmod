@@ -1,0 +1,10 @@
+{
+    "id": "menu.watch",
+    "name": "Menu Watch",
+    "version": "1.0.0",
+    "description": "game.lua behavior proof: wraps Menu_Main so every return to the main menu logs a line.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["telltale-lua"],
+    "entrypoints": {"telltale-lua": "game.lua"}
+}

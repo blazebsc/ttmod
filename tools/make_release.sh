@@ -62,7 +62,7 @@ disable_by_default "/tmp/opencode/rel_skip-intro/manifest.json"
 "$T/build/ttmod" package create /tmp/opencode/rel_skip-intro "$R/examples/skip-intro.zip" || exit 1
 "$T/build/ttmod" package validate "$R/examples/skip-intro.zip" || exit 1
 # Script mods (no DLL, just manifest + script; package the same way).
-for ex in hello-lua hello-telltale counter-lua config-showcase luau-typed telltale-watch; do
+for ex in hello-lua hello-telltale counter-lua config-showcase luau-typed telltale-watch luau-counter state-snap play-logger menu-watch; do
   rm -rf "/tmp/opencode/rel_$ex"
   mkdir -p "/tmp/opencode/rel_$ex"
   cp "$T/examples/$ex/manifest.json" "/tmp/opencode/rel_$ex/"

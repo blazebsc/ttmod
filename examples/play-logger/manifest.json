@@ -1,0 +1,10 @@
+{
+    "id": "play.logger",
+    "name": "Play Logger",
+    "version": "1.0.0",
+    "description": "game.lua behavior proof: wraps Menu_Main_Play on the game's menu state, logs clicks, calls through.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["telltale-lua"],
+    "entrypoints": {"telltale-lua": "game.lua"}
+}

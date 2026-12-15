@@ -1,0 +1,13 @@
+{
+    "id": "luau.counter",
+    "name": "Launch Counter (Luau)",
+    "version": "1.0.0",
+    "description": "Luau twin of counter-lua: typed persistence counter proving config parity on the Luau VM.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["luau"],
+    "config": [
+        {"key": "launches", "type": "int", "label": "Launches", "default": 0, "min": 0, "max": 1000000, "step": 1}
+    ],
+    "entrypoints": {"luau": "main.luau"}
+}
