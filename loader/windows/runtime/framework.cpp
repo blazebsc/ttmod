@@ -600,8 +600,9 @@ static bool plan_manifest(const std::string& id, ttmod::ModManifest& out) {
 // owner's ModPlan, the same source the menu store is built from.
 static ttmod::Result<ttmod::Value> script_mods_list(ttmod::CallCtx&) {
     if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
-        return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"mods", "list", ttmod::errcat::kType, "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "mods", "list", ttmod::errcat::kType,
+            "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
     auto items = std::make_shared<ttmod::Value::ArrayVec>();
     for (auto& r : plan_rows()) items->push_back(plan_row_value(r));
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::array(items));
@@ -609,8 +610,9 @@ static ttmod::Result<ttmod::Value> script_mods_list(ttmod::CallCtx&) {
 // ttmod.mods.get(id): one mod row, or nil when not installed. Same gate.
 static ttmod::Result<ttmod::Value> script_mods_get(ttmod::CallCtx& c) {
     if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
-        return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"mods", "get", ttmod::errcat::kType, "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "mods", "get", ttmod::errcat::kType,
+            "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
     std::string want = c.arg_str(0);
     for (auto& r : plan_rows())
         if (r.id == want) return ttmod::Result<ttmod::Value>::ok(plan_row_value(r));
@@ -620,8 +622,9 @@ static ttmod::Result<ttmod::Value> script_mods_get(ttmod::CallCtx& c) {
 // plugins' get_state reads). Gated on game.read.
 static ttmod::Result<ttmod::Value> script_game_state(ttmod::CallCtx&) {
     if (!ttmod::caller_permitted(ttmod::Permission::GameRead))
-        return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"game", "state", ttmod::errcat::kType, "game.read not granted (add \"game.read\" to \"permissions\" in manifest.json, then restart)"});
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "game", "state", ttmod::errcat::kType,
+            "game.read not granted (add \"game.read\" to \"permissions\" in manifest.json, then restart)"});
     ttmod::GameSnapshot s = ttmod_win::events_game_snapshot();
     auto eps = std::make_shared<ttmod::Value::ArrayVec>();
     for (int e : s.episodes_seen) eps->push_back(ttmod::Value::number(e));
@@ -746,7 +749,8 @@ static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
 static ttmod::Result<ttmod::Value> script_ui_queue(ttmod::CallCtx& c) {
     if (!ttmod::caller_permitted(ttmod::Permission::GameLua))
         return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"ui", "queue", ttmod::errcat::kType, "game.lua not granted (add \"game.lua\" to \"permissions\" in manifest.json, then restart)"});
+            ttmod::Error{"ui", "queue", ttmod::errcat::kType,
+                         "game.lua not granted (add \"game.lua\" to \"permissions\" in manifest.json, then restart)"});
     std::string code = c.arg_str(0);
     if (code.empty() || code.size() > 65536)
         return ttmod::Result<ttmod::Value>::fail(
@@ -772,8 +776,9 @@ static std::string caller_mod_dir() {
 // no absolute/drive); 1MiB caps. Gated filesystem.read/write.
 static ttmod::Result<ttmod::Value> script_fs_read(ttmod::CallCtx& c) {
     if (!ttmod::caller_permitted(ttmod::Permission::FilesystemRead))
-        return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"fs", "read", ttmod::errcat::kType, "filesystem.read not granted (add \"filesystem.read\" to \"permissions\" in manifest.json, then restart)"});
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "fs", "read", ttmod::errcat::kType,
+            "filesystem.read not granted (add \"filesystem.read\" to \"permissions\" in manifest.json, then restart)"});
     std::string dir = caller_mod_dir();
     if (dir.empty())
         return ttmod::Result<ttmod::Value>::fail(
@@ -786,8 +791,9 @@ static ttmod::Result<ttmod::Value> script_fs_read(ttmod::CallCtx& c) {
 }
 static ttmod::Result<ttmod::Value> script_fs_write(ttmod::CallCtx& c) {
     if (!ttmod::caller_permitted(ttmod::Permission::FilesystemWrite))
-        return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"fs", "write", ttmod::errcat::kType, "filesystem.write not granted (add \"filesystem.write\" to \"permissions\" in manifest.json, then restart)"});
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"fs", "write", ttmod::errcat::kType,
+                                                              "filesystem.write not granted (add \"filesystem.write\" "
+                                                              "to \"permissions\" in manifest.json, then restart)"});
     std::string dir = caller_mod_dir();
     if (dir.empty())
         return ttmod::Result<ttmod::Value>::fail(
