@@ -180,6 +180,35 @@ timed-volley example (same mod id) was removed from the repo.
 Re-confirmed in-game
 2026-12-11 with the plugin-generated payloads: ~1.5s black, main menu.
 
+## Custom skins (character-select textures, 2026-12-15)
+
+Appearances are texture swaps on one Jesse mesh: `Menu_CharacterSelect`
+sets the model's Texture property to `skM1_jesse{Male,Female}{A,B}.d3dtx`
+(empty slot = base `skM1_jesse{Male,Female}.d3dtx`). Screen order:
+top row female (base/A/B), bottom row male (base/A/B) — bottom-middle
+is Male A. Portrait tiles are static pre-rendered images (they do NOT
+follow the texture swap; only the 3D model does).
+
+The skin textures live in **eight** archives (same shadow-chain trap as
+bootTitle): `MCSM_pc_Menu_txmesh.ttarch2` (base) plus patch sets
+`PC_P_Menu`, `PC_103/104/105/106/107_Menu`, `PC_D102_Menu`
+(`_compressed`). Swapping only the base copy silently does nothing.
+
+Texture format: raw **128×128 BGRA**, single level, 270-byte header
+(`len == 270 + 128*128*4`). Recolor proof (2026-12-15, in-game
+confirmed): hue-rotate +140° the pixels with HSV saturation > 0.5
+(clothes shift; skin at ~0.4 saturation mostly survives but saturated
+skin accents tint too — tune threshold per look), splice the entry
+into all eight archives (mcsm-sdk `Archive.create` with source
+settings, or inner-payload splice), serve via `files{}` overrides.
+Result: Male A with teal pants/hair and purple suspenders, all other
+appearances stock. Magenta-fill variant used first to prove the load
+path before any aesthetic edit.
+
+Shareable form (not yet built): a generator plugin in the skip-intro
+pattern — read the player's own Male A texture at init, recolor by
+config-driven rules, write the eight payloads. Ships no game content.
+
 ## Gotchas
 
 1. **A mod's plugin never loads, silently.** A `plugins/` folder with no `"plugin"` key in the manifest
