@@ -23,7 +23,9 @@ int cmd_usage() {
               "  inspect <file.ttarch2>\n"
               "  map <ttmod.log>\n"
               "  new <id> <dir> [--kind lua|luau|game|plugin]\n"
-              "  check <moddir>");
+              "  check <moddir>\n"
+              "  dev install <moddir> <gamedir> [--replace]\n"
+              "  log <gamedir> [--follow] [--mod <id>]");
     return 2;
 }
 
@@ -37,5 +39,7 @@ int main(int argc, char** argv) {
     if (cmd == "mods") return cmd_mods(argc - 2, argv + 2);
     if (cmd == "new") return cmd_new(argc - 2, argv + 2);
     if (cmd == "check") return cmd_check(argc - 2, argv + 2);
+    if (cmd == "dev") return cmd_dev(argc - 2, argv + 2);
+    if (cmd == "log") return cmd_log(argc - 2, argv + 2);
     return cmd_usage();
 }

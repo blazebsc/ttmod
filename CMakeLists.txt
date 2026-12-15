@@ -90,7 +90,8 @@ add_executable(ttmod
   tools/cli/cmd_map.cpp
   tools/cli/cmd_mods.cpp
   tools/cli/cmd_new.cpp
-  tools/cli/cmd_check.cpp)
+  tools/cli/cmd_check.cpp
+  tools/cli/cmd_dev.cpp)
 # Embedded mod templates for `ttmod new` (same folders ship as the
 # release templates zip — single source of truth under templates/).
 find_package(Python3 COMPONENTS Interpreter)
@@ -102,7 +103,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ttmod_templates.h
   COMMENT "Embedding mod templates")
 add_custom_target(ttmod_templates_h DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ttmod_templates.h)
 add_dependencies(ttmod ttmod_templates_h)
-target_include_directories(ttmod PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_include_directories(ttmod PRIVATE ${CMAKE_CURRENT_BINARY_DIR} third_party/nlohmann/include)
 # CLI links the language libs ONLY for `ttmod check` syntax validation
 # (lua54 load-only compile; luau_compile from luacode.h). No VM runs,
 # no bindings install — core stays VM-free as before.

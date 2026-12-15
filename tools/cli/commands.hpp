@@ -9,3 +9,5 @@ int cmd_map(int argc, char** argv);
 int cmd_mods(int argc, char** argv);
 int cmd_new(int argc, char** argv);
 int cmd_check(int argc, char** argv);
+int cmd_dev(int argc, char** argv);
+int cmd_log(int argc, char** argv);
