@@ -246,6 +246,16 @@ static int __cdecl hook_loadresource(lua_State* L, char* filename) {
         snprintf(m, sizeof m, "lua: loadresource #%ld %s", (long)g_loadlog, filename ? filename : "?");
         emit(m);
     }
+    // Catch-up registration: a state created BEFORE the lua_newstate hook
+    // landed never went through hook_lua_newstate, so the Mods UI was
+    // never registered on it (missing Mods button). First sighting via
+    // LoadResource registers it now (idempotent defs, balanced stack).
+    if (!g_states.contains(L)) {
+        g_states.observe(L);
+        if (g_fnLoadstring && g_fnPcallk && g_fnGettop && g_fnTolstring && g_fnPushCClosure && g_fnSetglobal)
+            menumods_register(L, g_fnLoadstring, g_fnPcallk, g_fnGettop, g_fnTolstring, g_fnPushCClosure,
+                              g_fnSetglobal);
+    }
     // Observe state and classify role via RuntimeOwner (falls back to the
     // registry directly when the owner isn't up yet - hooks can fire first).
     if (g_runtime_owner) {
@@ -504,7 +514,7 @@ struct LateHook {
 
 static DWORD WINAPI late_hook_thread(LPVOID p) {
     LateHook* h = (LateHook*)p;
-    Sleep(2500); // proven late-install window (init-time game-code detours hang Wine)
+    Sleep(1000); // proven late-install window starts at 1s (init-time detours hang Wine)
     if (g_dead) {
         delete h;
         return 0;
@@ -519,20 +529,24 @@ static DWORD WINAPI late_hook_thread(LPVOID p) {
     const ttmod::LuaBridgeAddrs addrs;
     // Anchor-validate the primary target from live memory before patching.
     // The exe unpacks progressively (packed file bytes differ from live
-    // code): retry at 2.5s / 5s / 8s to fit the typical ~15s session
-    // window; first prologue match wins.
-    static const DWORD kRetries[] = {2500, 2500, 3000};
+    // code): poll every 100ms from 1s (install at the FIRST prologue match
+    // — the anchor match is the safety signal, so this is strictly no
+    // earlier than the old fixed 2.5s/5s/8s retries on slow boots, and it
+    // closes the race where the menu Lua state is created before the
+    // 2.5s install lands and therefore never gets the Mods UI registered).
     bool ok = false;
-    for (int i = 0; i < 3 && !g_dead; ++i) {
-        if (i) Sleep(kRetries[i]);
+    for (int i = 0; i < 80 && !g_dead; ++i) {
+        if (i) Sleep(100);
         if (memcmp(base + ttmod::kLuaNewstateAnchor.rva, ttmod::kLuaNewstateAnchor.bytes, 4) == 0) {
             ok = true;
             break;
         }
-        char m[96];
-        snprintf(m, sizeof m, "lua: anchor try%d bytes=%02X %02X %02X %02X", i, base[0x611C80], base[0x611C81],
-                 base[0x611C82], base[0x611C83]);
-        emit(m);
+        if (i % 25 == 24) {
+            char m[96];
+            snprintf(m, sizeof m, "lua: anchor try%d bytes=%02X %02X %02X %02X", i, base[0x611C80], base[0x611C81],
+                     base[0x611C82], base[0x611C83]);
+            emit(m);
+        }
     }
     if (!ok) {
         emit("lua: newstate anchor mismatch, installing nothing");
