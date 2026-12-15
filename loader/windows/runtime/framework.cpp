@@ -296,8 +296,7 @@ static void build_scanned(InitCtx& ctx) {
         if (lg.open(ctx.logpath)) {
             for (auto& m : ctx.plan.blocked_mods)
                 lg.info("[TTMod] " + m.id.str() + " blocked: " + ctx.plan.blocked_reason(m.id));
-            for (auto& w : ctx.plan.warnings)
-                lg.info("[TTMod] " + w.mod.str() + " recommended: " + w.message);
+            for (auto& w : ctx.plan.warnings) lg.info("[TTMod] " + w.mod.str() + " recommended: " + w.message);
             for (auto& s : ctx.plan.skipped) lg.info("[TTMod] Skipped: " + s);
         }
     }
@@ -546,8 +545,7 @@ static std::vector<PlanRow> plan_rows() {
         r.manifest = &d.manifest;
         rows.push_back(std::move(r));
     }
-    std::sort(rows.begin(), rows.end(),
-              [](const PlanRow& a, const PlanRow& b) { return a.id < b.id; });
+    std::sort(rows.begin(), rows.end(), [](const PlanRow& a, const PlanRow& b) { return a.id < b.id; });
     return rows;
 }
 static ttmod::Value plan_row_value(const PlanRow& r) {

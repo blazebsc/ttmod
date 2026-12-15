@@ -28,8 +28,8 @@ static void print_packinfo(const std::string& path) {
     for (auto& g : m.compat.games) std::printf(" %s", g.c_str());
     std::printf("\npriority: %d\nenabled-field: %s\nfiles: %u\nplugin: %s\narch: %s\nentries: %u\n",
                 m.overrides.priority, m.enabled ? "true" : "false", (unsigned)m.overrides.files.size(),
-                m.plugin.path.empty() ? "(none)" : m.plugin.path.c_str(),
-                ttmod::to_string(m.compat.arch), (unsigned)files.size());
+                m.plugin.path.empty() ? "(none)" : m.plugin.path.c_str(), ttmod::to_string(m.compat.arch),
+                (unsigned)files.size());
     bool native = !m.plugin.path.empty();
     for (auto& f : files)
         if (f.name.size() > 4 && f.name.compare(f.name.size() - 4, 4, ".dll") == 0) native = true;
@@ -37,8 +37,8 @@ static void print_packinfo(const std::string& path) {
     if (!m.deps.depends.empty()) {
         std::printf("depends:");
         for (auto& d : m.deps.depends)
-            std::printf(" %s%s%s%s", d.id.str().c_str(), d.constraint.empty() ? "" : " ",
-                        d.constraint.str().c_str(), d.optional ? "(optional)" : "");
+            std::printf(" %s%s%s%s", d.id.str().c_str(), d.constraint.empty() ? "" : " ", d.constraint.str().c_str(),
+                        d.optional ? "(optional)" : "");
         std::printf("\n");
     }
     if (!m.deps.conflicts.empty()) {
@@ -46,8 +46,7 @@ static void print_packinfo(const std::string& path) {
         for (auto& c : m.deps.conflicts) std::printf(" %s", c.id.str().c_str());
         std::printf("\n");
     }
-    if (!m.presentation.license.empty())
-        std::printf("license: %s\n", m.presentation.license.c_str());
+    if (!m.presentation.license.empty()) std::printf("license: %s\n", m.presentation.license.c_str());
     if (!m.runtime.runtimes.empty()) {
         std::printf("runtimes:");
         for (auto& r : m.runtime.runtimes) std::printf(" %s", ttmod::to_string(r));
@@ -58,8 +57,7 @@ static void print_packinfo(const std::string& path) {
         for (auto& r : m.runtime.permissions) std::printf(" %s", ttmod::to_string(r));
         std::printf("\n");
     }
-    for (auto& f : files)
-        std::printf("  %s (%llu)\n", f.name.c_str(), (unsigned long long)f.size);
+    for (auto& f : files) std::printf("  %s (%llu)\n", f.name.c_str(), (unsigned long long)f.size);
 }
 
 int cmd_package(int argc, char** argv) {

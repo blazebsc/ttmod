@@ -26,10 +26,10 @@ struct Notes {
     }
 };
 
-const char* const kKnownFields[] = {"id",       "version",     "name",    "description",    "plugin", "arch",
-                                    "api",      "priority",    "enabled", "package_format", "games",  "conflicts",
-                                    "runtimes", "permissions", "depends", "files",          "config", "entrypoints",
-                                    "license",  "authors",     "homepage", "icon"};
+const char* const kKnownFields[] = {
+    "id",      "version",        "name",    "description", "plugin",   "arch",        "api",     "priority",
+    "enabled", "package_format", "games",   "conflicts",   "runtimes", "permissions", "depends", "files",
+    "config",  "entrypoints",    "license", "authors",     "homepage", "icon"};
 
 bool known_field(const std::string& k) {
     for (auto* f : kKnownFields)
@@ -163,7 +163,10 @@ Result<RawManifest> read_raw_manifest(const std::string& text) {
                     c.id = e.get<std::string>();
                 } else if (e.is_object()) {
                     auto idit = e.find("id");
-                    if (idit == e.end() || !idit->is_string()) { notes.add("conflicts: missing id"); continue; }
+                    if (idit == e.end() || !idit->is_string()) {
+                        notes.add("conflicts: missing id");
+                        continue;
+                    }
                     c.id = idit->get<std::string>();
                     if (auto rit = e.find("reason"); rit != e.end() && rit->is_string())
                         c.reason = rit->get<std::string>();

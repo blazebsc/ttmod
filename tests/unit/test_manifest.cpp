@@ -129,12 +129,12 @@ int main() {
     assert(dep.deps.conflicts[0].id == mid("rival"));
 
     // Soft deps + reasons + presentation metadata (Fabric/NeoForge parity).
-    auto soft = ttmod::parse_manifest(
-                    "{\"id\":\"m\",\"api\":1,\"license\":\"MIT\",\"authors\":[\"Ada\",\"Bo\"],"
-                    "\"homepage\":\"https://example.invalid/m\","
-                    "\"depends\":[{\"id\":\"buddy\",\"optional\":true,\"reason\":\"better together\"}],"
-                    "\"conflicts\":[{\"id\":\"rival\",\"reason\":\"both rewrite the menu\"}]}")
-                    .value();
+    auto soft =
+        ttmod::parse_manifest("{\"id\":\"m\",\"api\":1,\"license\":\"MIT\",\"authors\":[\"Ada\",\"Bo\"],"
+                              "\"homepage\":\"https://example.invalid/m\","
+                              "\"depends\":[{\"id\":\"buddy\",\"optional\":true,\"reason\":\"better together\"}],"
+                              "\"conflicts\":[{\"id\":\"rival\",\"reason\":\"both rewrite the menu\"}]}")
+            .value();
     assert(soft.deps.depends.size() == 1 && soft.deps.depends[0].optional);
     assert(soft.deps.depends[0].reason == "better together");
     assert(soft.deps.conflicts.size() == 1 && soft.deps.conflicts[0].id == mid("rival") &&
@@ -241,8 +241,7 @@ int main() {
         h.deps.depends = {{mid("ghost"), con(""), false, "needed for saves"}};
         auto r6 = ttmod::resolve_dependencies({h});
         assert(r6.blocked(mid("h")));
-        assert(r6.problems.size() == 1 &&
-               r6.problems[0].message.find("needed for saves") != std::string::npos);
+        assert(r6.problems.size() == 1 && r6.problems[0].message.find("needed for saves") != std::string::npos);
     }
     {
         // version mismatch + conflict + cycle + duplicate
@@ -304,7 +303,7 @@ int main() {
     {
         // Longer chain off a cycle: A<->B, C->A, D->C, E->D. All blocked.
         ttmod::ModManifest a = mk("a", "1.0"), b = mk("b", "1.0"), c = mk("c", "1.0"), d = mk("d", "1.0"),
-                               e = mk("e", "1.0");
+                           e = mk("e", "1.0");
         a.deps.depends = {{mid("b"), con("")}};
         b.deps.depends = {{mid("a"), con("")}};
         c.deps.depends = {{mid("a"), con("")}};
@@ -314,14 +313,13 @@ int main() {
         assert(r.blocked(mid("a")) && r.blocked(mid("b")) && r.blocked(mid("c")) && r.blocked(mid("d")) &&
                r.blocked(mid("e")));
         // No unblocked survivor: every load_order entry is one of the blocked.
-        for (auto& id : r.load_order)
-            assert(r.blocked(id));
+        for (auto& id : r.load_order) assert(r.blocked(id));
     }
     {
         // Multiple independent cycles: A<->B, X<->Y, C depends on X, Z clean.
         // Both cycles blocked, C blocked, Z survives alone in load order.
         ttmod::ModManifest a = mk("a", "1.0"), b = mk("b", "1.0"), x = mk("x", "1.0"), y = mk("y", "1.0"),
-                               c = mk("c", "1.0"), z = mk("z", "1.0");
+                           c = mk("c", "1.0"), z = mk("z", "1.0");
         a.deps.depends = {{mid("b"), con("")}};
         b.deps.depends = {{mid("a"), con("")}};
         x.deps.depends = {{mid("y"), con("")}};
@@ -334,8 +332,7 @@ int main() {
         assert(!r.blocked(mid("z")));
         // z is the only survivor; blocked mods follow in the tail (contract).
         assert(!r.load_order.empty() && r.load_order[0] == mid("z"));
-        for (size_t i = 1; i < r.load_order.size(); ++i)
-            assert(r.blocked(r.load_order[i]));
+        for (size_t i = 1; i < r.load_order.size(); ++i) assert(r.blocked(r.load_order[i]));
     }
     std::puts("manifest: all asserts passed");
     return 0;

@@ -65,8 +65,9 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
                     if (blocked[dep.id]) {
                         if (dep.optional) {
                             if (warned.insert({id, dep.id}).second) {
-                                out.warnings.push_back({id, "recommended-missing",
-                                                        with_reason("recommended mod unavailable: " + dep.id.str(), dep.reason)});
+                                out.warnings.push_back(
+                                    {id, "recommended-missing",
+                                     with_reason("recommended mod unavailable: " + dep.id.str(), dep.reason)});
                             }
                             continue;
                         }
@@ -78,8 +79,8 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
                         // (NeoForge rule) - running against the wrong version
                         // is worse than not running together.
                         block("version", with_reason("dependency " + dep.id.str() + " version " +
-                                                         it->second->identity.version.str() +
-                                                         " does not satisfy " + dep.constraint.str(),
+                                                         it->second->identity.version.str() + " does not satisfy " +
+                                                         dep.constraint.str(),
                                                      dep.reason));
                         break;
                     }
