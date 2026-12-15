@@ -102,6 +102,35 @@ ones (hook surface stays demand-driven per api-policy).
    (like the skin-converter ride-along pattern) fits the
    make-modding-easy goal directly.
 
+## Addendum 2026-12-15: Telltale-Modding-Group + more loaders
+
+- **Telltale-Modding-Group** (github org): their stack is loose-file
+  modding — TelltaleModLauncher (C#, TWD Definitive only, ~2021,
+  downloads/copies mod folders into the game), Telltale-Texture-Tool
+  (d3dtx↔PNG GUI), DDS-D3DTX-Converter, Telltale Script Editor,
+  D3DMESH-Converter (C++), ttarch-docs. No loader DLL, no manifest
+  format, no dependency system: mods are archive/resdesc payloads
+  copied into the game folder, managed by convention. Validates the
+  launcher/manager niche; nothing to adopt mechanically (and tools
+  are per-game hardcoded).
+- **REFramework** (C++, RE Engine): single `dinput8.dll` install
+  (everything inside the proxy), Lua API + C++ plugin system,
+  `WINEDLLOVERRIDES="dinput8.dll=n,b"` launch option for Proton,
+  mods folder with autorun scripts. Closest install-shape cousin;
+  confirms single-DLL + launch-override patterns. (Our two-DLL split
+  exists because the packed exe must not be detoured at init — the
+  small loader stub + framework split is ours to keep.)
+- **ScriptHookV** (GTA V): native `.asi` plugins next to the exe with
+  a versioned C API and exact game-version gating — the SKSE
+  doctrine again. No metadata/dependencies (ASI pole).
+
+Implemented from the gap list above (same day): soft dependencies
+(`optional:true` + `reason`), conflict reasons, presentation
+metadata (`license/authors/homepage/icon`), plan warnings surfaced
+in log + menu hint row + `ttmod.mods.get`. Remaining gaps:
+phase-contract documentation, typed inter-mod API discovery,
+template generator.
+
 ## Deliberate non-goals (confirmed by comparison)
 
 - **General patch framework** (Harmony/Mixin analogues): leaders

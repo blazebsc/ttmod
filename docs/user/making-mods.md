@@ -232,7 +232,11 @@ wins when present (logged as `Skipped: <id>: disabled`).
 
 - `"depends": [{"id": "base.mod", "version": "2.0"}]`,
   `"conflicts": ["rival.mod"]` — unmet means skipped with a logged
-  reason. Details: `../runtime/mod-deps.md`.
+  reason. Add `"optional": true` for a soft dependency (warns in the
+  menu, still loads) and `"reason": "…"` to explain either in plain
+  words. Optional `"license"`, `"authors"`, `"homepage"`, `"icon"`
+  fields are shown in the Mods menu. Details:
+  `../runtime/mod-deps.md`.
 - Ship `"enabled": true`; users override in `config/mods.json`
   without touching your files. Test both states.
 - Ship it: develop as an unpacked folder (no repackaging loop), then

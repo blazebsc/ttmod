@@ -1599,7 +1599,11 @@ function Menu_Mods_Select(id)
         local h = Menu_Add(Header, nil, 'header_settings')
         setlabel(h, m.name)
         local ver = Menu_Add(ListButton, 'ver', 'label_OK', 'Menu_Mods_Noop()')
-        setlabel(ver, 'Version ' .. tostring(m.version))
+        local vertext = 'Version ' .. tostring(m.version)
+        if m.license ~= nil and m.license ~= '' then
+            vertext = vertext .. ' · ' .. tostring(m.license)
+        end
+        setlabel(ver, vertext)
         -- PR 29: load failures ride the model (m.warning from the ModPlan),
         -- shown as a non-interactive row right under the version. Empty =
         -- no row (the common case stays byte-identical).
@@ -1642,7 +1646,13 @@ function Menu_Mods_Select(id)
             end
         end
         local hint = Menu_Add(ListButton, 'hint', 'label_OK', 'Menu_Mods_Noop()')
-        setlabel(hint, 'Restart required')
+        -- Soft-dependency notice rides the hint row (no extra widget):
+        -- a loadable mod missing a recommended mod says so here.
+        if (m.warning == nil or m.warning == '') and m.recommend ~= nil and m.recommend ~= '' then
+            setlabel(hint, tostring(m.recommend))
+        else
+            setlabel(hint, 'Restart required')
+        end
         local b = Menu_Add(ListButton, 'back', 'label_OK', 'Menu_Pop()')
         setlabel(b, 'Back')
         mlog('populate: details done')

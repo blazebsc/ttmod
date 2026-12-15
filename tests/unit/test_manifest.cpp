@@ -124,9 +124,24 @@ int main() {
                    "\"conflicts\":[\"rival\"]}")
                    .value();
     assert(dep.deps.depends.size() == 2 && dep.deps.conflicts.size() == 1);
-    assert(dep.deps.depends[0].first == mid("base") && dep.deps.depends[0].second.str() == "2.0");
-    assert(dep.deps.depends[1].first == mid("opt") && dep.deps.depends[1].second.empty());
-    assert(dep.deps.conflicts[0] == mid("rival"));
+    assert(dep.deps.depends[0].id == mid("base") && dep.deps.depends[0].constraint.str() == "2.0");
+    assert(dep.deps.depends[1].id == mid("opt") && dep.deps.depends[1].constraint.empty());
+    assert(dep.deps.conflicts[0].id == mid("rival"));
+
+    // Soft deps + reasons + presentation metadata (Fabric/NeoForge parity).
+    auto soft = ttmod::parse_manifest(
+                    "{\"id\":\"m\",\"api\":1,\"license\":\"MIT\",\"authors\":[\"Ada\",\"Bo\"],"
+                    "\"homepage\":\"https://example.invalid/m\","
+                    "\"depends\":[{\"id\":\"buddy\",\"optional\":true,\"reason\":\"better together\"}],"
+                    "\"conflicts\":[{\"id\":\"rival\",\"reason\":\"both rewrite the menu\"}]}")
+                    .value();
+    assert(soft.deps.depends.size() == 1 && soft.deps.depends[0].optional);
+    assert(soft.deps.depends[0].reason == "better together");
+    assert(soft.deps.conflicts.size() == 1 && soft.deps.conflicts[0].id == mid("rival") &&
+           soft.deps.conflicts[0].reason == "both rewrite the menu");
+    assert(soft.presentation.license == "MIT" && soft.presentation.homepage == "https://example.invalid/m");
+    assert(soft.presentation.authors.size() == 2 && soft.presentation.authors[0] == "Ada");
+    assert(!ttmod::parse_manifest("{\"id\":\"m\",\"api\":1,\"depends\":[{\"id\":\"x\",\"optional\":\"yes\"}]}").ok());
     assert(!ttmod::parse_manifest("{\"id\":\"m\",\"api\":1,\"depends\":[{\"version\":\"1\"}]}").ok());
     assert(!ttmod::parse_manifest("{\"id\":\"m\",\"api\":1,\"conflicts\":\"x\"}").ok());
     // Dependency and conflict ids go through the same canonical validator.
@@ -199,6 +214,37 @@ int main() {
         assert(found);
     }
     {
+        // soft dependency: missing = warning, mod still loads (with reason)
+        ttmod::ModManifest a = mk("a", "1.0");
+        a.deps.depends = {{mid("buddy"), con(""), true, "better together"}};
+        auto r = ttmod::resolve_dependencies({a});
+        assert(!r.blocked(mid("a")));
+        assert(r.warnings.size() == 1 && r.warnings[0].mod == mid("a"));
+        assert(r.warnings[0].message.find("buddy") != std::string::npos);
+        assert(r.warnings[0].message.find("better together") != std::string::npos);
+        // present + satisfied: no warning, loads after the dep
+        auto r2 = ttmod::resolve_dependencies({a, mk("buddy", "1.0")});
+        assert(!r2.blocked(mid("a")) && r2.warnings.empty());
+        assert(r2.load_order.front() == mid("buddy"));
+        // present but wrong version: blocked even though optional
+        a.deps.depends[0].constraint = con(">=2.0");
+        auto r4 = ttmod::resolve_dependencies({a, mk("buddy", "0.1")});
+        assert(r4.blocked(mid("a")));
+        // soft cycle does not block (hard edges only judge cycles)
+        ttmod::ModManifest x = mk("x", "1.0"), y = mk("y", "1.0");
+        x.deps.depends = {{mid("y"), con(""), true, ""}};
+        y.deps.depends = {{mid("x"), con(""), true, ""}};
+        auto r5 = ttmod::resolve_dependencies({x, y});
+        assert(!r5.blocked(mid("x")) && !r5.blocked(mid("y")));
+        // hard missing dep carries its reason into the block message
+        ttmod::ModManifest h = mk("h", "1.0");
+        h.deps.depends = {{mid("ghost"), con(""), false, "needed for saves"}};
+        auto r6 = ttmod::resolve_dependencies({h});
+        assert(r6.blocked(mid("h")));
+        assert(r6.problems.size() == 1 &&
+               r6.problems[0].message.find("needed for saves") != std::string::npos);
+    }
+    {
         // version mismatch + conflict + cycle + duplicate
         ttmod::ModManifest a = mk("a", "2.1.0"), b = mk("b", "2.1.0"), c = mk("c", "1.0");
         b.deps.depends = {{mid("a"), con("<2.0")}};
@@ -211,7 +257,7 @@ int main() {
                 assert(p.message.find("does not satisfy <2.0") != std::string::npos);
             }
         assert(ver);
-        c.deps.conflicts = {mid("a")};
+        c.deps.conflicts = {ttmod::ConflictEntry{mid("a"), ""}};
         auto r2 = ttmod::resolve_dependencies({a, c});
         assert(r2.blocked(mid("c")));
         ttmod::ModManifest x = mk("x", "1.0"), y = mk("y", "1.0");

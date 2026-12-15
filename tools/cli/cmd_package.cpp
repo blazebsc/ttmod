@@ -36,15 +36,18 @@ static void print_packinfo(const std::string& path) {
     std::printf("contains native code: %s\n", native ? "YES - can execute arbitrary code" : "no");
     if (!m.deps.depends.empty()) {
         std::printf("depends:");
-        for (auto& [id, ver] : m.deps.depends)
-            std::printf(" %s%s%s", id.str().c_str(), ver.empty() ? "" : " ", ver.str().c_str());
+        for (auto& d : m.deps.depends)
+            std::printf(" %s%s%s%s", d.id.str().c_str(), d.constraint.empty() ? "" : " ",
+                        d.constraint.str().c_str(), d.optional ? "(optional)" : "");
         std::printf("\n");
     }
     if (!m.deps.conflicts.empty()) {
         std::printf("conflicts:");
-        for (auto& c : m.deps.conflicts) std::printf(" %s", c.str().c_str());
+        for (auto& c : m.deps.conflicts) std::printf(" %s", c.id.str().c_str());
         std::printf("\n");
     }
+    if (!m.presentation.license.empty())
+        std::printf("license: %s\n", m.presentation.license.c_str());
     if (!m.runtime.runtimes.empty()) {
         std::printf("runtimes:");
         for (auto& r : m.runtime.runtimes) std::printf(" %s", ttmod::to_string(r));

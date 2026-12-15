@@ -115,6 +115,14 @@ struct MenuModSnapshot {
     // reason ("conflicts with ...", "needs ..."), shown on the details
     // screen. Disabled-by-user is NOT a problem - enabled=false says it.
     std::string warning;
+    // Soft-dependency notice (missing optional dep), empty when none.
+    // Shown in place of the static hint row (no extra widget budget).
+    std::string recommend;
+    // Presentation metadata for the details screen (license shown on
+    // the version row; authors/homepage carried for catalogs/tools).
+    std::string license;
+    std::string authors; // pre-joined ", "
+    std::string homepage;
     std::vector<ConfigOption> schema;
     std::map<std::string, ConfigValue> values; // effective
 };

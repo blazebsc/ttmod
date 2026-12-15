@@ -28,7 +28,8 @@ struct Notes {
 
 const char* const kKnownFields[] = {"id",       "version",     "name",    "description",    "plugin", "arch",
                                     "api",      "priority",    "enabled", "package_format", "games",  "conflicts",
-                                    "runtimes", "permissions", "depends", "files",          "config", "entrypoints"};
+                                    "runtimes", "permissions", "depends", "files",          "config", "entrypoints",
+                                    "license",  "authors",     "homepage", "icon"};
 
 bool known_field(const std::string& k) {
     for (auto* f : kKnownFields)
@@ -146,8 +147,35 @@ Result<RawManifest> read_raw_manifest(const std::string& text) {
     opt_int("priority", raw.priority);
     opt_int("package_format", raw.package_format);
     opt_bool("enabled", raw.enabled);
+    opt_str("license", raw.license);
+    opt_str("homepage", raw.homepage);
+    opt_str("icon", raw.icon);
+    opt_str_array("authors", raw.authors);
     opt_str_array("games", raw.games);
-    opt_str_array("conflicts", raw.conflicts);
+    if (auto it = j.find("conflicts"); it != j.end()) {
+        if (!it->is_array()) {
+            notes.add("conflicts: bad type");
+        } else {
+            std::vector<RawManifest::RawConflict> out;
+            for (auto& e : *it) {
+                RawManifest::RawConflict c;
+                if (e.is_string()) {
+                    c.id = e.get<std::string>();
+                } else if (e.is_object()) {
+                    auto idit = e.find("id");
+                    if (idit == e.end() || !idit->is_string()) { notes.add("conflicts: missing id"); continue; }
+                    c.id = idit->get<std::string>();
+                    if (auto rit = e.find("reason"); rit != e.end() && rit->is_string())
+                        c.reason = rit->get<std::string>();
+                } else {
+                    notes.add("conflicts: bad entry type");
+                    continue;
+                }
+                out.push_back(std::move(c));
+            }
+            raw.conflicts = std::move(out);
+        }
+    }
     opt_str_array("runtimes", raw.runtimes);
     opt_str_array("permissions", raw.permissions);
 
@@ -174,6 +202,20 @@ Result<RawManifest> read_raw_manifest(const std::string& text) {
                         continue;
                     }
                     d.version = vit->get<std::string>();
+                }
+                if (auto oit = e.find("optional"); oit != e.end()) {
+                    if (!oit->is_boolean()) {
+                        notes.add("depends: bad optional type");
+                        continue;
+                    }
+                    d.optional = oit->get<bool>();
+                }
+                if (auto rit = e.find("reason"); rit != e.end()) {
+                    if (!rit->is_string()) {
+                        notes.add("depends: bad reason type");
+                        continue;
+                    }
+                    d.reason = rit->get<std::string>();
                 }
                 deps.push_back(std::move(d));
             }
@@ -267,6 +309,10 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
 
     if (raw.name) m.presentation.name = *raw.name;
     if (raw.description) m.presentation.description = *raw.description;
+    if (raw.license) m.presentation.license = *raw.license;
+    if (raw.authors) m.presentation.authors = *raw.authors;
+    if (raw.homepage) m.presentation.homepage = *raw.homepage;
+    if (raw.icon) m.presentation.icon = *raw.icon;
     if (raw.plugin) {
         // Plugin paths cross into the filesystem: the one canonical validator.
         if (!raw.plugin->empty()) {
@@ -287,13 +333,14 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
 
     if (raw.conflicts) {
         for (auto& c : *raw.conflicts) {
-            auto cid = ModId::parse(c);
-            if (!cid.ok()) return fail("bad conflicts: " + c, errcat::kType);
+            auto cid = ModId::parse(c.id);
+            if (!cid.ok()) return fail("bad conflicts: " + c.id, errcat::kType);
             ModId id = std::move(cid).value();
             if (id == m.identity.id) return fail("conflicts with self: " + id.str(), errcat::kType);
-            if (std::find(m.deps.conflicts.begin(), m.deps.conflicts.end(), id) != m.deps.conflicts.end())
+            if (std::find_if(m.deps.conflicts.begin(), m.deps.conflicts.end(),
+                             [&](const ConflictEntry& e) { return e.id == id; }) != m.deps.conflicts.end())
                 return fail("duplicate conflicts: " + id.str(), errcat::kDuplicate);
-            m.deps.conflicts.push_back(std::move(id));
+            m.deps.conflicts.push_back(ConflictEntry{std::move(id), c.reason});
         }
     }
 
@@ -328,13 +375,14 @@ Result<ModManifest> validate_manifest(const RawManifest& raw) {
             ModId id = std::move(dep).value();
             if (id == m.identity.id) return fail("depends on self: " + id.str(), errcat::kType);
             if (std::find_if(m.deps.depends.begin(), m.deps.depends.end(),
-                             [&](const auto& existing) { return existing.first == id; }) != m.deps.depends.end())
+                             [&](const DepEntry& e) { return e.id == id; }) != m.deps.depends.end())
                 return fail("duplicate depends: " + id.str(), errcat::kDuplicate);
-            if (std::find(m.deps.conflicts.begin(), m.deps.conflicts.end(), id) != m.deps.conflicts.end())
+            if (std::find_if(m.deps.conflicts.begin(), m.deps.conflicts.end(),
+                             [&](const ConflictEntry& e) { return e.id == id; }) != m.deps.conflicts.end())
                 return fail("depends and conflicts: " + id.str(), errcat::kType);
             auto vc = VersionConstraint::parse(d.version);
             if (!vc.ok()) return fail("bad depends version: " + vc.error().message, errcat::kSyntax);
-            m.deps.depends.emplace_back(std::move(id), std::move(vc).value());
+            m.deps.depends.push_back(DepEntry{std::move(id), std::move(vc).value(), d.optional, d.reason});
         }
     }
 

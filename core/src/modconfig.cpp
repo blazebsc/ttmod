@@ -315,6 +315,14 @@ std::string build_menu_literal(const std::vector<MenuModSnapshot>& mods, unsigne
         out += m.enabled ? "true" : "false";
         out += ",warning=";
         append_escaped(out, m.warning);
+        out += ",recommend=";
+        append_escaped(out, m.recommend);
+        out += ",license=";
+        append_escaped(out, m.license);
+        out += ",authors=";
+        append_escaped(out, m.authors);
+        out += ",homepage=";
+        append_escaped(out, m.homepage);
         out += ",config={";
         bool cf = true;
         for (auto& o : m.schema) {

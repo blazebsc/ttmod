@@ -53,10 +53,13 @@ struct ModPlan {
     std::vector<std::string> skipped;
     // Dependency problems, including mods that are blocked.
     std::vector<DepProblem> problems;
+    // Soft-dependency notices for mods that DO load (missing optional deps).
+    std::vector<DepProblem> warnings;
     int entries_seen = 0;
 
     [[nodiscard]] bool blocked(const ModId& id) const;
     [[nodiscard]] std::string blocked_reason(const ModId& id) const;
+    [[nodiscard]] std::string warning_reason(const ModId& id) const;
     [[nodiscard]] const LoadedMod* find(const ModId& id) const;
 };
 

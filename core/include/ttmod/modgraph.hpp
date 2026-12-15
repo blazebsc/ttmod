@@ -21,6 +21,9 @@ struct DepProblem {
 struct DepResolution {
     std::vector<ModId> load_order; // dependency-first; blocked mods appended last by id
     std::vector<DepProblem> problems;
+    // Soft-dependency notices (missing optional deps): the mod loads,
+    // the user is told what it recommends. Never blocks.
+    std::vector<DepProblem> warnings;
     bool blocked(const ModId& id) const;
 };
 

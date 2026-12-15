@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <set>
 
 namespace ttmod {
 
@@ -31,7 +32,11 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
     // Blocked set: missing/version/conflict/cycle. Iterate to a fixed point
     // so knock-on blocks (dep of a blocked mod) propagate.
     std::map<ModId, bool> blocked;
+    std::set<std::pair<ModId, ModId>> warned; // dedupe soft-dependency warnings across passes
     for (auto& [id, _] : by_id) blocked[id] = false;
+    auto with_reason = [](const std::string& msg, const std::string& reason) {
+        return reason.empty() ? msg : msg + " (" + reason + ")";
+    };
     auto propagate_blocks = [&]() {
         bool changed = true;
         while (changed) {
@@ -43,26 +48,46 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
                     out.problems.push_back({id, cat, msg});
                     changed = true;
                 };
-                for (auto& [dep, spec] : m->deps.depends) {
-                    auto it = by_id.find(dep);
+                for (auto& dep : m->deps.depends) {
+                    auto it = by_id.find(dep.id);
                     if (it == by_id.end()) {
-                        block("missing", "missing dependency: " + dep.str());
+                        if (dep.optional) {
+                            if (warned.insert({id, dep.id}).second) {
+                                out.warnings.push_back(
+                                    {id, "recommended-missing",
+                                     with_reason("recommended mod missing: " + dep.id.str(), dep.reason)});
+                            }
+                            continue;
+                        }
+                        block("missing", with_reason("missing dependency: " + dep.id.str(), dep.reason));
                         break;
                     }
-                    if (blocked[dep]) {
-                        block("missing", "dependency blocked: " + dep.str());
+                    if (blocked[dep.id]) {
+                        if (dep.optional) {
+                            if (warned.insert({id, dep.id}).second) {
+                                out.warnings.push_back({id, "recommended-missing",
+                                                        with_reason("recommended mod unavailable: " + dep.id.str(), dep.reason)});
+                            }
+                            continue;
+                        }
+                        block("missing", with_reason("dependency blocked: " + dep.id.str(), dep.reason));
                         break;
                     }
-                    if (!spec.satisfied_by(it->second->identity.version)) {
-                        block("version", "dependency " + dep.str() + " version " + it->second->identity.version.str() +
-                                             " does not satisfy " + spec.str());
+                    if (!dep.constraint.satisfied_by(it->second->identity.version)) {
+                        // Present but incompatible: blocks even when optional
+                        // (NeoForge rule) - running against the wrong version
+                        // is worse than not running together.
+                        block("version", with_reason("dependency " + dep.id.str() + " version " +
+                                                         it->second->identity.version.str() +
+                                                         " does not satisfy " + dep.constraint.str(),
+                                                     dep.reason));
                         break;
                     }
                 }
                 if (blocked[id]) continue;
                 for (auto& c : m->deps.conflicts) {
-                    if (by_id.count(c)) {
-                        block("conflict", "conflicts with present mod: " + c.str());
+                    if (by_id.count(c.id)) {
+                        block("conflict", with_reason("conflicts with present mod: " + c.id.str(), c.reason));
                         break;
                     }
                 }
@@ -80,7 +105,10 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
         auto it = by_id.find(id);
         if (it != by_id.end()) {
             std::vector<ModId> deps;
-            for (auto& [dep, _] : it->second->deps.depends) deps.push_back(dep);
+            // Cycles are judged on hard edges only: a soft cycle must not
+            // block mods that merely recommend each other.
+            for (auto& dep : it->second->deps.depends)
+                if (!dep.optional) deps.push_back(dep.id);
             std::sort(deps.begin(), deps.end());
             for (auto& dep : deps) {
                 if (!by_id.count(dep) || blocked[dep]) continue;
@@ -117,7 +145,7 @@ DepResolution resolve_dependencies(const std::vector<ModManifest>& mods) {
         auto it = by_id.find(id);
         if (it != by_id.end() && !blocked[id]) {
             std::vector<ModId> deps;
-            for (auto& [dep, _] : it->second->deps.depends) deps.push_back(dep);
+            for (auto& dep : it->second->deps.depends) deps.push_back(dep.id);
             std::sort(deps.begin(), deps.end());
             for (auto& dep : deps)
                 if (by_id.count(dep) && !blocked[dep]) emit(dep);

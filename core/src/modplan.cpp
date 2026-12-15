@@ -15,6 +15,12 @@ std::string ModPlan::blocked_reason(const ModId& id) const {
     return "";
 }
 
+std::string ModPlan::warning_reason(const ModId& id) const {
+    for (auto& p : warnings)
+        if (p.mod == id) return p.message;
+    return "";
+}
+
 const LoadedMod* ModPlan::find(const ModId& id) const {
     for (auto& m : load_order)
         if (m.id == id) return &m;
@@ -61,6 +67,7 @@ ModPlan build_plan(const Discovery& disc, const CacheSync& cache, const ModPlanO
         if (!plan.blocked(m.id)) present.push_back(m.manifest);
     DepResolution dep = resolve_dependencies(present);
     for (auto& p : dep.problems) plan.problems.push_back(p);
+    for (auto& p : dep.warnings) plan.warnings.push_back(p);
 
     // load_order from the graph decides the sequence; look each id up in the
     // resolved set. Blocked mods never appear.

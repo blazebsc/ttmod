@@ -33,6 +33,8 @@ struct MenuEntry {
     // Load problem from the ModPlan (blocked reason), empty when loadable.
     // Disabled-by-user is NOT a problem - enabled=false already says it.
     std::string problem;
+    // Soft-dependency notice (missing optional dep), empty when none.
+    std::string recommend;
     // Script failure one-liner (PR 33 runner), empty when the mod has no
     // script status or it ran clean. Plan problems win at snapshot time.
     std::string script_warning;
@@ -103,6 +105,10 @@ void mods_store_menu(const std::vector<ScannedMod>& enabled, const std::vector<t
         e.name = s.manifest.presentation.name;
         e.description = s.manifest.presentation.description;
         e.problem = problem_for(e.id);
+        e.recommend = [&] {
+            auto parsed = ttmod::ModId::parse(e.id);
+            return parsed.ok() ? plan.warning_reason(parsed.value()) : std::string{};
+        }();
         e.script_warning = script_for(e.id);
         e.schema = s.manifest.presentation.config;
         e.manifest = s.manifest;
@@ -158,6 +164,14 @@ bool mods_menu_problem(int index, std::string* out) {
     std::lock_guard<std::mutex> l(g_menu_mtx);
     if (index < 0 || (size_t)index >= g_menu.size()) return false;
     *out = g_menu[(size_t)index].problem;
+    return true;
+}
+
+bool mods_menu_recommend(int index, std::string* out) {
+    if (!out) return false;
+    std::lock_guard<std::mutex> l(g_menu_mtx);
+    if (index < 0 || (size_t)index >= g_menu.size()) return false;
+    *out = g_menu[(size_t)index].recommend;
     return true;
 }
 

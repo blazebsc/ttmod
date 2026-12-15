@@ -28,6 +28,7 @@ bool mods_menu_manifest(int index, ttmod::ModManifest* out);
 // Returns false for a bad index (out untouched); otherwise writes the
 // problem, which is empty when loadable.
 bool mods_menu_problem(int index, std::string* out);
+bool mods_menu_recommend(int index, std::string* out);
 // Script failure one-liner for snapshot assembly (PR 33; internal).
 // Same contract; plan problems win at merge time in the bridge.
 bool mods_menu_script_warning(int index, std::string* out);

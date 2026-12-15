@@ -296,6 +296,8 @@ static void build_scanned(InitCtx& ctx) {
         if (lg.open(ctx.logpath)) {
             for (auto& m : ctx.plan.blocked_mods)
                 lg.info("[TTMod] " + m.id.str() + " blocked: " + ctx.plan.blocked_reason(m.id));
+            for (auto& w : ctx.plan.warnings)
+                lg.info("[TTMod] " + w.mod.str() + " recommended: " + w.message);
             for (auto& s : ctx.plan.skipped) lg.info("[TTMod] Skipped: " + s);
         }
     }
@@ -514,6 +516,7 @@ struct PlanRow {
     bool enabled = false;
     bool has_plugin = false;
     bool packaged = false;
+    std::string recommend; // soft-dependency notice, empty when none
     const ttmod::ModManifest* manifest = nullptr;
 };
 static std::vector<PlanRow> plan_rows() {
@@ -529,6 +532,7 @@ static std::vector<PlanRow> plan_rows() {
         DWORD a = GetFileAttributesA(ttmod_win::join(m.dir, ttmod_win::to_win(prel)).c_str());
         r.has_plugin = a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
         r.packaged = m.packaged();
+        r.recommend = plan.warning_reason(m.id);
         r.manifest = &m.manifest;
         rows.push_back(std::move(r));
     }
@@ -553,6 +557,18 @@ static ttmod::Value plan_row_value(const PlanRow& r) {
     fields->emplace_back("enabled", ttmod::Value::boolean(r.enabled));
     fields->emplace_back("has_plugin", ttmod::Value::boolean(r.has_plugin));
     fields->emplace_back("packaged", ttmod::Value::boolean(r.packaged));
+    fields->emplace_back("recommend", ttmod::Value::string(r.recommend));
+    if (r.manifest) {
+        const auto& p = r.manifest->presentation;
+        fields->emplace_back("license", ttmod::Value::string(p.license));
+        std::string authors;
+        for (auto& a : p.authors) {
+            if (!authors.empty()) authors += ", ";
+            authors += a;
+        }
+        fields->emplace_back("authors", ttmod::Value::string(authors));
+        fields->emplace_back("homepage", ttmod::Value::string(p.homepage));
+    }
     return ttmod::Value::object(fields);
 }
 // Manifest by id from the plan (load order, then blocked, then disabled).

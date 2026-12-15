@@ -90,6 +90,14 @@ static std::vector<ttmod::MenuModSnapshot> snapshot() {
         std::string problem, script_warning;
         if (mods_menu_problem(i, &problem)) s.warning = problem;
         if (s.warning.empty() && mods_menu_script_warning(i, &script_warning)) s.warning = script_warning;
+        std::string recommend;
+        if (mods_menu_recommend(i, &recommend)) s.recommend = recommend;
+        s.license = m.presentation.license;
+        s.homepage = m.presentation.homepage;
+        for (auto& a : m.presentation.authors) {
+            if (!s.authors.empty()) s.authors += ", ";
+            s.authors += a;
+        }
         // A missing or corrupt config file is not fatal: fall back to
         // schema defaults (an empty ConfigFile means "no overrides").
         auto cf = ttmod::parse_config_file(read_file(g_gamedir + "\\config\\" + m.identity.id.str() + ".json"));

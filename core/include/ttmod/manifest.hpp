@@ -39,11 +39,19 @@ struct ModCompatibility {
     [[nodiscard]] bool supports_game(std::string_view game, int season) const;
     [[nodiscard]] bool supports_arch(Architecture host) const noexcept;
 };
+struct DepEntry {
+    ModId id;
+    VersionConstraint constraint; // "" = any version
+    bool optional = false;        // missing tolerated (warning only, load order still honored when present)
+    std::string reason;           // user-facing why (menu/log), may be empty
+};
+struct ConflictEntry {
+    ModId id;
+    std::string reason; // user-facing why, may be empty
+};
 struct DependencySpec {
-    // depends entries {mod id, version constraint ("" = any)}.
-    std::vector<std::pair<ModId, VersionConstraint>> depends;
-    // conflicts entries (mod ids that must NOT be present+enabled).
-    std::vector<ModId> conflicts;
+    std::vector<DepEntry> depends;
+    std::vector<ConflictEntry> conflicts;
 };
 struct OverrideSpec {
     // game path -> mod-rel replacement.
@@ -59,6 +67,12 @@ struct ModPresentation {
     std::string name;
     std::string description;
     std::vector<ConfigOption> config;
+    // Optional catalog metadata (Fabric/NeoForge/Thunderstore parity):
+    // displayed in the Mods menu, passed through to catalogs/managers.
+    std::string license;
+    std::vector<std::string> authors;
+    std::string homepage;
+    std::string icon; // mod-relative PNG path (metadata only for now)
 };
 // Declared execution environments + requested permissions (doc §§19-21).
 // Parsed and validated here; enforcement belongs to the runtimes that
@@ -231,11 +245,19 @@ struct RawManifest {
     std::optional<std::string> id, version, name, description, plugin, arch;
     std::optional<int> api, priority, package_format;
     std::optional<bool> enabled;
-    std::optional<std::vector<std::string>> games, conflicts;
-    std::optional<std::vector<std::string>> runtimes, permissions;
+    std::optional<std::string> license, homepage, icon;
+    std::optional<std::vector<std::string>> games;
+    struct RawConflict {
+        std::string id;
+        std::string reason;
+    };
+    std::optional<std::vector<RawConflict>> conflicts;
+    std::optional<std::vector<std::string>> authors, runtimes, permissions;
     struct RawDep {
         std::string id;
         std::string version; // "" = unconstrained
+        bool optional = false;
+        std::string reason;
     };
     std::optional<std::vector<RawDep>> depends;
     // game path (as written) -> mod-relative replacement, both unvalidated

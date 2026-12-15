@@ -137,7 +137,7 @@ function nrec(p) local n = 0 for _, c in ipairs(calls) do if c:sub(1, #p) == p t
 -- entry points defined, or the log names the missing one.
 local selfok = false
 for _, c in ipairs(calls) do
-  if c == 'log|menumods: ui self-test defs=10/10' then selfok = true end
+  if c == 'log|menumods: ui self-test defs=12/12' then selfok = true end
 end
 assert(selfok, 'chunk self-test green at load')
 -- list screen
@@ -162,11 +162,11 @@ Menu_Mods_Select('demo.config')
 assert(nrec('add|enabled') == 1, 'enabled row')
 assert(nrec('add|cfg_fancy') == 1 and nrec('add|cfg_level') == 1 and nrec('add|cfg_mode') == 1, 'config rows')
 assert(nrec('add|hint') == 1, 'restart hint')
--- toggle flips + rebuilds (pop then fresh select = new create)
+-- toggle flips + refreshes details in place (no-flash: zero stack change)
 calls = {}
 Menu_Mods_Toggle('demo.config')
 assert(setter_log[1] == 'en:demo.config=0', 'toggle setter, got ' .. tostring(setter_log[1]))
-assert(nrec('pop') == 1 and nrec('create|ui_menu_options') == 1, 'pop+rebuild')
+assert(nrec('refresh') == 1 and nrec('pop') == 0, 'in-place refresh, no pop')
 -- bool adjust
 setter_log = {}
 Menu_Mods_Adjust('demo.config', 'fancy')
@@ -215,12 +215,11 @@ calls = {}
 Menu_Mods_BackFromPicker('demo.config')
 assert(nrec('pop') == 2 and nrec('create|ui_menu_options') == 1,
   'back = pop, pop, rebuild details')
--- the rebuilt details is a tagged 'details' menu with NO picker page tag
--- (engine menu tables are REUSED, so builders must un-tag or a later
--- first-open takes the Replace path and discards details as the Back
--- target - seen in the 2026-10-11 log).
+-- the rebuilt details is a tagged 'details' menu carrying the DETAILS
+-- page tag (paging: Select tags ttmod_page=TTMOD_DETAILS_PAGE), not
+-- leftover picker state.
 assert(CURRENT_MENU ~= nil and CURRENT_MENU.ttmod_kind == 'details' and
-  CURRENT_MENU.ttmod_page == nil, 'details rebuilt untagged')
+  CURRENT_MENU.ttmod_page == 1, 'details rebuilt with details page tag')
 -- PR 29: the ModPlan's blocked reason rides the model and renders as a
 -- non-interactive row under the version; empty warning = no row.
 ttmod_menu.mods[1].warning = 'conflicts with plain.mod'
@@ -733,7 +732,7 @@ DRIVER_ALIAS = STUBS_ALIAS + open(UI, encoding="utf-8").read() + r"""
 function nrec(p) local n = 0 for _, c in ipairs(calls) do if c:sub(1, #p) == p then n = n + 1 end end return n end
 local selfok = false
 for _, c in ipairs(calls) do
-  if c == 'log|menumods: ui self-test defs=10/10' then selfok = true end
+  if c == 'log|menumods: ui self-test defs=12/12' then selfok = true end
 end
 assert(selfok, 'chunk self-test green at load (aliased)')
 -- install the Menu_Pop/Menu_Push wrappers (the game installs them on
@@ -752,7 +751,7 @@ assert(ALIAS_ESTACK[1] == ALIAS_ESTACK[2] and ALIAS_ESTACK[2] == ALIAS_ESTACK[3]
 calls = {}
 Menu_Pop()
 assert(#ALIAS_ESTACK == 2, 'one pop removes one entry')
-assert(nrec('add|cfg_accent') == 1, 'reveal rebuilt details rows, not picker rows')
+assert(nrec('add|cfg_fancy') == 1 and nrec('add|sw_1|') == 0, 'reveal rebuilt details rows, not picker rows')
 -- again -> list rows
 calls = {}
 Menu_Pop()
@@ -766,7 +765,7 @@ Menu_Mods_Select('demo.config')
 Menu_Mods_Adjust('demo.config', 'accent')
 calls = {}
 Menu_Mods_BackFromPicker('demo.config')
-assert(nrec('add|cfg_accent') >= 1, 'back rebuild lands details in one call')
+assert(nrec('add|cfg_fancy') >= 1, 'back rebuild lands details in one call')
 -- paging still refreshes in place: no pushes, shared table retagged.
 -- (re-open the picker first: BackFromPicker lands on details, and a
 -- page turn from details is a first open = push, by design.)

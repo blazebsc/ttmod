@@ -86,8 +86,9 @@ writes are invisible to other mods, `ttmod.*` is shared.
   structured, no permission needed since it can only ever touch the
   caller's own file);
   `ttmod.mods.list()` / `ttmod.mods.get(id)` → installed-mod rows
-  `{id, version, enabled, has_plugin, packaged}` (get returns nil for
-  unknown ids) - **gated**: the calling mod's manifest must declare
+  `{id, version, enabled, has_plugin, packaged, recommend, license,
+  authors, homepage}` (`recommend` = soft-dependency notice or "";
+  get returns nil for unknown ids) - **gated**: the calling mod's manifest must declare
   `"permissions": ["mods.read"]`, else the call fails with
   `mods.read not granted` (PR 17 per-env capability filtering; outside
   an entrypoint run, framework code is trusted);
