@@ -209,6 +209,20 @@ Shareable form (not yet built): a generator plugin in the skip-intro
 pattern — read the player's own Male A texture at init, recolor by
 config-driven rules, write the eight payloads. Ships no game content.
 
+Java-skin import (proven 2026-12-15): a Minecraft Java 64×64 skin's
+body regions convert cleanly onto the Jesse atlas components
+(flood-fill components of the atlas; torso block ← Java
+(12,16,20×16), leg strips ← (16,48)/(32,48) 16×16, arm strips ←
+(40,16) 16×16, nearest-neighbor fit into each component bbox,
+masked). Synthetic test skin (red shirt, purple sleeves, teal pants)
+wore correctly on Male A in-game: torso/arms/legs took the Java
+colors, head untouched (head components need per-part UV mapping from
+the .d3dmesh files for a faithful face import; portrait tiles are
+static and never follow). A shareable importer is the same generator
+pattern: user drops a Java skin PNG into the mod folder, plugin
+converts at load (PNG decode needed in-plugin) or a small converter
+tool writes the payloads — no game content shipped either way.
+
 ## Gotchas
 
 1. **A mod's plugin never loads, silently.** A `plugins/` folder with no `"plugin"` key in the manifest
