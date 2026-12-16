@@ -90,8 +90,16 @@ Bundles download slowly via LibreWolf (`.part` files, finals
 - `base.apk` headers differ patched-vs-vanilla as expected (the
   diff above).
 
-Full-bundle integrity (central-directory + `testzip`) and the
-remaining split comparisons close when the finals land.
+Final verification (2026-12-16, bundles landed): all four finals
+pass full `testzip` CRC (S1 patched 5.2 GB sha256 713c765e…,
+S1 vanilla 5.1 GB c2c1dc59…, S2 patched 4.9 GB 34d78efb…,
+S2 vanilla 3.6 GB cec9e084…). Central-directory comparison:
+S1 — same 8 entries, only `base.apk` differs, all 7 episode
+splits size+CRC identical. S2 — patched adds 8 `split_langpack-*`
+entries the vanilla bundle lacks; of the common entries only
+`base.apk` differs, all 4 episode splits identical. Android
+recon closed except on-device `.mod` acceptance testing
+(needs a device/emulator with the patched bundle installed).
 
 ## S2 patched base.apk (same partial-download extraction)
 
