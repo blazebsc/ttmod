@@ -118,6 +118,47 @@ and **additive only** — nothing removed, x86 kept (unlike S1):
 - `assets/res2` 1,037,102,553 → 1,104,518,645 (+67 MB patch.obb
   growth, same mechanism as S1); dex +47 KB, manifest +7 KB.
 
+## Official .mod decompiles + TTMod→Android chain (2026-12-16)
+
+All 10 official mods re-downloaded from the megathread fastcloud
+links (`/s/<token>/download` — Nextcloud shares) and decompiled:
+
+- Structure uniform: one top folder, `mod.json`, `lang/*.json`,
+  `lua/*.lua` (plain source), optional `resources/` ttarch2 +
+  `_resdesc_50_*.lua`. **New finding: loader supports native mods** —
+  Pillarbox ships `native/{arm64-v8a,armeabi-v7a,x86}/libpillarbox.so`
+  loaded by its Lua (UIProfile likewise tiny `.so` per ABI). TTMod
+  native plugins use a different ABI and still can't convert.
+- Resdesc priorities vary by purpose: DebugMenu S1 101 / S2 5000,
+  Pillarbox 950, PocketUI sets ~950-class; ours defaults 101.
+- Config mod (S1) API surface in use: AddSettingsEntry, PushPage,
+  AddToggle/AddWideButton/AddInfoRow, ConfigRows, Mods list,
+  SetModEnabled/UninstallMod (marker-file semantics in core Lua).
+  Borders/Pillarbox use ReadSettings/WriteSettings (persistence
+  exists on Android loader — converter shim's in-memory config is
+  now known-lossy; wiring ttmod.config→MCSM.ReadSettings is a
+  follow-up).
+- PocketUI S1 is 255 MB: 8 resource sets (Menu ttarch2 alone
+  258 MB) — full Pocket UI port, not a tweak.
+
+Conversion chain tested end-to-end (offline): TTMod mods
+hello-lua/counter-lua/config-showcase → `.mod` OK; mixed-demo/
+skip-intro rejected (native plugin, by design); menu-theme not
+convertible (no lua entrypoint/files{}). GameBanana chain:
+Nexus Freddy torso-only → loose_to_ttmod → ttmod_to_android →
+structurally valid `.mod` (generated resdesc matches official
+format field-for-field; PC-named rebuilt archives in resources/).
+
+**On-device acceptance (Pixel_10 emulator, patched S1):** bundle
+installs and runs; loader logs `mods: HelloLua.mod installed
+(1 folder(s))` and `Hello TTMod Lua 1.0.0 (0 resource
+description(s), 1 script(s), 0 native libraries)`, `2 installed`
+(with official Config). Mod scripts run after the Data Folder
+tree is confirmed in Settings → Data Folder (SAF picker; confirm
+affordance not found via UI automation on API 37 DocumentsUI —
+mods visible in picker under MCSM > Mods). Full Freddy on-device
+visual test still pending.
+
 ## Implications for TTMod-side work
 
 - The Android `.mod` format (`ttmod_to_android.py` output) matches
