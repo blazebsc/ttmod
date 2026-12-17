@@ -159,6 +159,27 @@ affordance not found via UI automation on API 37 DocumentsUI —
 mods visible in picker under MCSM > Mods). Full Freddy on-device
 visual test still pending.
 
+**Update 2026-12-17 (emulator, Pixel_10 wiped to 16 GB userdata):**
+patched S1 installs (needs ≥ ~15 GB device-free for PM's check)
+and runs. Loader (Java `ConfigApplication`, decompiled with jadx)
+installs pushed `.mod`s and scans them into the `MCSM_MODS` env
+string (tab-separated M/L/R/N/S/C records) — logcat proves our
+conversions accepted at that level, including Freddy:
+`Freddy Torso (test) 1.0.0 (1 resource description(s), …)`,
+`3 installed`. `DataFolderActivity` turns out to merely open the
+external `Mods/` dir in a file manager (no SAF grant involved).
+However the native→Lua handoff returns empty on this emulator:
+core Lua logs `0 mod(s) installed, 0 script(s) run` in menu and
+gameplay envs and `0 resource description(s) registered`, so
+mod *scripts* don't execute and resource sets don't mount here —
+`getenv("MCSM_MODS")` in the patcher sees nothing despite Java
+`Os.setenv` (load-order/environ quirk; possibly emulator-specific).
+On-device acceptance is therefore proven to the install/count
+level, not yet to script execution. Freddy's PC-format mesh/texture
+entries inside ttarch2 also still need a visual check (the loader's
+PC→Android texture/mesh conversion only applies to loose files in
+`Archives/`, not entries inside archives).
+
 ## Implications for TTMod-side work
 
 - The Android `.mod` format (`ttmod_to_android.py` output) matches
