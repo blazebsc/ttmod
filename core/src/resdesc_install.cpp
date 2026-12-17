@@ -163,8 +163,7 @@ ResdescReport sync_resdesc_installs(const std::vector<ResdescSourceMod>& enabled
             // Install layout mirrors resdesc/ recursively (CE ships
             // Custom_Cutscenes/*.ini data next to its sets).
             std::string rel = fs::relative(p, rdir, ec).generic_string();
-            if (ec || rel.empty() || rel.find('\t') != std::string::npos ||
-                rel.find('\n') != std::string::npos) {
+            if (ec || rel.empty() || rel.find('\t') != std::string::npos || rel.find('\n') != std::string::npos) {
                 report.log.push_back("skipped unusable path " + p.string() + " from " + mod.id);
                 continue;
             }
