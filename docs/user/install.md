@@ -57,7 +57,11 @@ the game's `archives/` folder. Don't do that — just drop the `.zip` in
 converts it in the background (one `foreign-import` line per zip in
 `logs/ttmod.log`), and from the **next** launch it behaves like any
 other mod (toggle it in the Mods menu; delete its folder to remove).
-Check the original mod page's terms before sharing anything.
+Resource-set mods (BoundBreaker/Cutscene-Editor shape: a custom
+archive plus a `_resdesc_50_*.lua`) convert the same way — their
+files are managed-installed into `archives/` (tracked, removed when
+you disable/delete the mod; `resdesc:` lines in the log). Check the
+original mod page's terms before sharing anything.
 
 **Want your own Minecraft skin on Jesse?** You don't edit game files:
 the [skin converter](https://github.com/blazebsc/mcsm-mods/tree/master/tools/skin-converter)

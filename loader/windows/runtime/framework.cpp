@@ -32,6 +32,7 @@
 #include <filesystem>
 #include "ttmod/modstate.hpp"
 #include "ttmod/foreign_import.hpp"
+#include "ttmod/resdesc_install.hpp"
 #include "ttmod/modplan.hpp"
 #include "ttmod/runtime_owner.hpp"
 #include "events.hpp"
@@ -570,6 +571,26 @@ static void start_foreign_import(const InitCtx& ctx) {
     }).detach();
 }
 
+// Managed resdesc install: enabled mods' resdesc/ folders (loose
+// _resdesc_50_*.lua + custom .ttarch2) are synced into the game's
+// archives/ folder - the only place the engine registers resource
+// sets from - tracked so disable/delete/safe-mode removes them
+// again. Runs right after the plan exists, before runtime prepare,
+// to win the boot-scan race in practice; worst case the set lands
+// next launch (the log line says what happened). Safe mode needs no
+// special case: the plan blocks everything, so the desired set is
+// empty and stale installs are cleaned up.
+static void install_resdesc_packages(InitCtx& ctx) {
+    std::vector<ttmod::ResdescSourceMod> mods;
+    for (auto& m : ctx.plan.load_order) mods.push_back({m.id.str(), m.dir});
+    auto report = ttmod::sync_resdesc_installs(mods, ttmod_win::join(ctx.gamedir, "archives"),
+                                               ttmod_win::join(ctx.gamedir, "ttmod\\resdesc-installed.txt"));
+    if (report.log.empty()) return;
+    ttmod::Logger lg;
+    if (!lg.open(ctx.logpath)) return;
+    for (auto& line : report.log) lg.info("[TTMod] resdesc: " + line);
+}
+
 static void init_menu(const InitCtx& ctx, ttmod::RuntimeOwner* owner) {
     ttmod_win::menumods_init(ctx.gamedir.c_str(), ctx.logpath.c_str(), owner);
     ttmod_win::stage(ctx.logpath.c_str(), "init thread done (mods+plugins ready)");
@@ -999,6 +1020,7 @@ static DWORD WINAPI InitThread(LPVOID self) {
     start_foreign_import(ctx); // background; converted mods load next launch
     sync_cache(ctx);
     build_plan(ctx);
+    install_resdesc_packages(ctx);
 
     if (!owner->prepare_runtime(ctx.plan)) {
         ttmod::Logger lg;

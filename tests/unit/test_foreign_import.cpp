@@ -7,6 +7,7 @@
 #include "ttmod/foreign_import.hpp"
 #include "ttmod/modstate.hpp"
 #include "ttmod/package.hpp"
+#include "ttmod/resdesc_install.hpp"
 #include "ttmod/ttarch.hpp"
 #include <cassert>
 #include <cstdio>
@@ -119,5 +120,37 @@ int main() {
         if (m.id.str() == "real.mod") saw_real = true;
     }
     assert(saw_foreign && saw_real);
+
+    // Resdesc package: converted into resdesc/ layout, then managed
+    // install syncs it into the archives dir and cleans up when the
+    // mod goes away. A user-modified installed file is preserved.
+    bool saw_resdesc = false;
+    for (auto& cid : report.converted)
+        if (cid == "resdescpack") saw_resdesc = true;
+    assert(saw_resdesc);
+    assert(read_text(mods_dir() + "/resdescpack/resdesc/_resdesc_50_Probe.lua", manifest));
+    assert(manifest == "-- probe resdesc\n");
+    assert(read_text(mods_dir() + "/resdescpack/resdesc/CustomMod.ttarch2", manifest));
+    std::string state_path = std::string(kRoot) + "/ttmod/resdesc-installed.txt";
+    std::vector<ttmod::ResdescSourceMod> enabled{{"resdescpack", mods_dir() + "/resdescpack"}};
+    auto sync1 = ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path);
+    assert(sync1.installed.size() == 2);
+    assert(read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest) && manifest == "-- probe resdesc\n");
+    assert(read_text(arch_dir() + "/CustomMod.ttarch2", manifest));
+    auto sync2 = ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path);
+    assert(sync2.installed.empty());
+    auto sync3 = ttmod::sync_resdesc_installs({}, arch_dir(), state_path);
+    assert(sync3.removed.size() == 2);
+    assert(!read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest));
+    // Reinstall, tamper with the installed copy, then disable: kept.
+    assert(ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path).installed.size() == 2);
+    assert(read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest));
+    write_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest + "user edit\n");
+    auto sync5 = ttmod::sync_resdesc_installs({}, arch_dir(), state_path);
+    bool conflict_logged = false;
+    for (auto& l : sync5.log)
+        if (l.find("conflict") != std::string::npos) conflict_logged = true;
+    assert(conflict_logged);
+    assert(read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest) && manifest == "-- probe resdesc\nuser edit\n");
     return 0;
 }

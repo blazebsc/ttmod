@@ -40,6 +40,7 @@ set(TTMOD_CORE_SRCS
   core/src/cache.cpp
   core/src/ttarch.cpp
   core/src/foreign_import.cpp
+  core/src/resdesc_install.cpp
   core/src/logmap.cpp
   core/src/lua_bridge.cpp
   core/src/modconfig.cpp

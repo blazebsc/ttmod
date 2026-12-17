@@ -79,6 +79,22 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   future work (splice stock entries + resdesc registration hook or
   managed loose install).
 
+## 2026-12-17 resdesc managed-install (BoundBreaker/CE-style mods on PC)
+
+- `core/src/resdesc_install.cpp`: enabled mods' `resdesc/` folders
+  (`_resdesc_50_*.lua` + custom `.ttarch2`) sync into
+  `<game>/archives/`, tracked in `ttmod/resdesc-installed.txt`
+  (FNV hash per file). Atomic installs; hash-conflict user files
+  never overwritten/deleted; disable/delete/safe-mode cleans up
+  next launch. Wired right after `build_plan` in framework init.
+- Foreign auto-import extended: resdesc-shaped zips (resdesc lua +
+  non-stock ttarch2) convert to the `resdesc/` layout (plus normal
+  entry rebuilds for any loose payloads in the same zip).
+- Unit-tested (`foreign_import` extended: fixture ResdescPack →
+  convert → install → idempotent → remove → conflict-preserved).
+  Native suite 41/41, Win32 gate green. In-game smoke (BoundBreaker
+  zip dropped in mods/, two launches) done at landing.
+
 ## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
 
 - The offline recipe (docs/research/telltale-engine.md "Boot resource

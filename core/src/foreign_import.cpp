@@ -331,6 +331,8 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             game_archives.push_back(e.path());
     }
     std::sort(game_archives.begin(), game_archives.end());
+    std::set<std::string> stock_names; // lowercase stock archive filenames
+    for (auto& a : game_archives) stock_names.insert(lower_of(a.filename().string()));
 
     std::vector<fs::path> zips;
     for (auto& e : fs::directory_iterator(mods_dir, ec)) {
@@ -389,6 +391,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         bool has_manifest = false;
         bool has_png = false;
         std::map<std::string, Payload> payloads; // by lowercase basename
+        std::map<std::string, Payload> resdesc_payloads; // _resdesc_50_*.lua by lowercase basename
         uint64_t total_payload = 0;
         bool over_cap = false;
         for (mz_uint i = 0; i < count; ++i) {
@@ -402,12 +405,21 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             std::string ext = extension_of(base);
             if (slash == std::string::npos && lower_of(base) == "manifest.json") has_manifest = true;
             if (ext == ".png") has_png = true;
-            if (!payload_ext(ext)) continue;
+            std::string lower_base = lower_of(base);
+            bool is_resdesc = ext == ".lua" &&
+                              (lower_base.rfind("_resdesc", 0) == 0 || lower_base.rfind("_rescdesc", 0) == 0);
+            if (!is_resdesc && !payload_ext(ext)) continue;
             if (st.m_uncomp_size > kMaxPayloadBytes || total_payload + st.m_uncomp_size > kMaxTotalPayloadBytes) {
                 over_cap = true;
                 break;
             }
             std::string key = lower_of(base);
+            if (is_resdesc) {
+                if (resdesc_payloads.count(key)) continue; // first wins
+                total_payload += st.m_uncomp_size;
+                resdesc_payloads[key] = Payload{base, key, st.m_uncomp_size, i, false};
+                continue;
+            }
             if (payloads.count(key)) continue; // first wins
             total_payload += st.m_uncomp_size;
             payloads[key] = Payload{base, key, st.m_uncomp_size, i, ext == ".ttarch2"};
@@ -417,10 +429,10 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             report.log.push_back(zip_name + ": payloads exceed auto-import limits, skipped");
             continue;
         }
-        if (payloads.empty()) {
+        if (payloads.empty() && resdesc_payloads.empty()) {
             write_text_file(failed_path, stamp);
             report.log.push_back(
-                zip_name + ": no loose game payloads (.d3dtx/.d3dmesh/.skl/.prop) found" +
+                zip_name + ": no loose game payloads (.d3dtx/.d3dmesh/.skl/.prop) or resource descriptions found" +
                 std::string(has_png ? " - looks like a uMod PNG pack; use umod_to_ttmod.py" : ", skipped"));
             continue;
         }
@@ -491,7 +503,36 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             rebuilt.push_back(arc_name);
         }
 
-        if (files_map.empty()) {
+        // Resource-set packages (BoundBreaker/CE shape): resdesc
+        // descriptions + custom (non-stock) archives go to resdesc/,
+        // managed-installed into archives/ at launch by the runtime.
+        size_t resdesc_copied = 0;
+        {
+            bool any_resdesc = !resdesc_payloads.empty();
+            for (auto& [k, pl] : payloads)
+                if (pl.whole_archive && !stock_names.count(k)) any_resdesc = true;
+            if (any_resdesc) {
+                fs::path rdir = staging / "resdesc";
+                fs::create_directories(rdir, ec);
+                for (auto& [k, pl] : resdesc_payloads) {
+                    if (mz_zip_reader_extract_to_file(&zip, pl.index, (rdir / pl.basename).string().c_str(), 0))
+                        resdesc_copied++;
+                    else
+                        report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
+                }
+                for (auto& [k, pl] : payloads) {
+                    if (!pl.whole_archive || stock_names.count(k)) continue; // stock handled above
+                    if (mz_zip_reader_extract_to_file(&zip, pl.index, (rdir / pl.basename).string().c_str(), 0)) {
+                        resdesc_copied++;
+                        hit_payloads.insert(k);
+                    } else {
+                        report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
+                    }
+                }
+            }
+        }
+
+        if (files_map.empty() && resdesc_copied == 0) {
             write_text_file(failed_path, stamp);
             report.log.push_back(zip_name + ": no payload matched any game archive entry, skipped");
             continue;
@@ -503,7 +544,9 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         manifest += "    \"version\": \"1.0.0\",\n";
         manifest += "    \"description\": \"Auto-imported from " + json_escape(zip_name) +
                     " by TTMod: loose payloads swapped into rebuilt archives generated locally " +
-                    "from your game files. Restart the game to load it. The source mod's terms " +
+                    "from your game files." +
+                    (resdesc_copied > 0 ? " Resource-set files in resdesc/ install into archives/ at launch (managed; removed when disabled)." : "") +
+                    " Restart the game to load it. The source mod's terms " +
                     "apply - do not redistribute this conversion.\",\n";
         manifest += "    \"api\": 1,\n";
         manifest += "    \"games\": [\"minecraft-story-mode:s1\"],\n";
@@ -540,6 +583,8 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         std::string line =
             zip_name + ": auto-imported as mod '" + id + "' (" + std::to_string(files_map.size()) + " archive(s): ";
         for (size_t i = 0; i < rebuilt.size(); ++i) line += (i ? ", " : "") + rebuilt[i];
+        if (resdesc_copied > 0)
+            line += (rebuilt.empty() ? "" : ", ") + std::to_string(resdesc_copied) + " resdesc file(s)";
         line += ") - restart the game to load it";
         report.log.push_back(line);
         if (hit_payloads.size() < payloads.size()) {

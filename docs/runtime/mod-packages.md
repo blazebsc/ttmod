@@ -77,6 +77,31 @@ A `.zip` dropped into `mods/` that is **not** a TTMod package (no root
 Unit-tested against synthetic TTCZ/TTCN fixtures built by an
 independent reader/writer (`tests/fixtures/foreign/`).
 
+## Resource-set (resdesc) packages — managed install
+
+Some PC mods (BoundBreaker, the Cutscene Editor) ship as a custom
+`.ttarch2` plus a loose `_resdesc_50_*.lua` that registers it as a
+resource set. The engine only registers sets from loose resdesc
+files in `archives/`, and `files{}` overrides can't serve new loose
+scripts to engine `require` (probed 2026-12-16), so TTMod supports
+them by **managed install**:
+
+- Convention: a mod folder may carry a `resdesc/` directory holding
+  `_resdesc_50_*.lua` descriptions (the `_rescdesc_` misspelling is
+  tolerated, as in some shipped files) and their `.ttarch2`
+  archives. The foreign auto-import writes exactly this layout for
+  resdesc-shaped GameBanana/Nexus zips.
+- At startup, after the plan is built, the framework syncs enabled
+  mods' `resdesc/` files into `<game>/archives/`, tracked in
+  `ttmod/resdesc-installed.txt` (mod id, filename, content hash).
+  Files are installed atomically; a same-name user file with
+  different contents is never overwritten or deleted (hash
+  conflict → logged, skipped). Disabling/deleting the mod, or safe
+  mode (empty plan), removes its installed files next launch.
+- The copy races engine boot like skip-intro's payloads: usually
+  lands same launch, guaranteed next launch. Converted mods load
+  from the next launch regardless (discovery already ran).
+
 ## Cache (`ttmod/cache/<id>/`, framework-owned)
 Validated packages extract here when new/changed (size+mtime marker); stale
 entries removed when the source vanishes (disabled counts as vanished and
