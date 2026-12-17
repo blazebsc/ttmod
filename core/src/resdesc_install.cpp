@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <map>
 #include <set>
+#include <vector>
 
 namespace ttmod {
 namespace {
@@ -74,10 +75,12 @@ bool copy_atomic(const std::string& src, const std::string& dst) {
         return false;
     }
     bool ok = true;
-    char buf[1 << 20];
+    // Heap buffer: a 1 MiB stack array overflows the InitThread
+    // stack (1 MiB default) the first time this runs in-game.
+    std::vector<char> buf(1 << 20);
     size_t n;
-    while ((n = fread(buf, 1, sizeof buf, in)) > 0) {
-        if (fwrite(buf, 1, n, out) != n) {
+    while ((n = fread(buf.data(), 1, buf.size(), in)) > 0) {
+        if (fwrite(buf.data(), 1, n, out) != n) {
             ok = false;
             break;
         }

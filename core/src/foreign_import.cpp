@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -90,8 +91,12 @@ std::string zip_stamp(const fs::path& p) {
     std::error_code ec;
     uint64_t size = fs::file_size(p, ec);
     auto mtime = fs::last_write_time(p, ec);
-    long long ticks = (long long)mtime.time_since_epoch().count();
-    return std::to_string(size) + ":" + std::to_string(ticks);
+    // Seconds since epoch, NOT raw file-clock ticks: the tick counts
+    // are implementation-defined (libstdc++ Linux vs mingw epochs/
+    // scales differ), which made Wine-side markers never match
+    // natively-written ones and triggered perpetual reconversion.
+    auto secs = std::chrono::system_clock::to_time_t(std::chrono::file_clock::to_sys(mtime));
+    return std::to_string(size) + ":" + std::to_string((long long)secs);
 }
 
 bool read_text_file(const fs::path& p, std::string& out) {
@@ -507,6 +512,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         // descriptions + custom (non-stock) archives go to resdesc/,
         // managed-installed into archives/ at launch by the runtime.
         size_t resdesc_copied = 0;
+        bool resdesc_extract_failed = false;
         {
             bool any_resdesc = !resdesc_payloads.empty();
             for (auto& [k, pl] : payloads)
@@ -517,8 +523,10 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
                 for (auto& [k, pl] : resdesc_payloads) {
                     if (mz_zip_reader_extract_to_file(&zip, pl.index, (rdir / pl.basename).string().c_str(), 0))
                         resdesc_copied++;
-                    else
+                    else {
+                        resdesc_extract_failed = true;
                         report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
+                    }
                 }
                 for (auto& [k, pl] : payloads) {
                     if (!pl.whole_archive || stock_names.count(k)) continue; // stock handled above
@@ -526,10 +534,18 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
                         resdesc_copied++;
                         hit_payloads.insert(k);
                     } else {
+                        resdesc_extract_failed = true;
                         report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
                     }
                 }
             }
+        }
+        if (resdesc_extract_failed) {
+            // Never swap in a partial resdesc layout: the previous
+            // conversion (if any) stays intact and the next launch
+            // retries from the unchanged zip.
+            report.log.push_back(zip_name + ": resdesc extraction failed, skipped");
+            continue;
         }
 
         if (files_map.empty() && resdesc_copied == 0) {

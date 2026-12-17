@@ -93,7 +93,10 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 - Unit-tested (`foreign_import` extended: fixture ResdescPack →
   convert → install → idempotent → remove → conflict-preserved).
   Native suite 41/41, Win32 gate green. In-game smoke (BoundBreaker
-  zip dropped in mods/, two launches) done at landing.
+  zip dropped in mods/) caught a real bug: `copy_atomic`'s 1 MiB
+  stack buffer overflowed the InitThread stack (crash on first
+  install; adopt path masked it) — heap buffer now, verified
+  end-to-end (both files installed, tracked, plugins init clean).
 
 ## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
 
