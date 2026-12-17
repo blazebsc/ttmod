@@ -131,19 +131,23 @@ int main() {
     assert(read_text(mods_dir() + "/resdescpack/resdesc/_resdesc_50_Probe.lua", manifest));
     assert(manifest == "-- probe resdesc\n");
     assert(read_text(mods_dir() + "/resdescpack/resdesc/CustomMod.ttarch2", manifest));
+    assert(read_text(mods_dir() + "/resdescpack/resdesc/Custom_Cutscenes/probe.ini", manifest) &&
+           manifest == "probe data\n");
     std::string state_path = std::string(kRoot) + "/ttmod/resdesc-installed.txt";
     std::vector<ttmod::ResdescSourceMod> enabled{{"resdescpack", mods_dir() + "/resdescpack"}};
     auto sync1 = ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path);
-    assert(sync1.installed.size() == 2);
+    assert(sync1.installed.size() == 3);
     assert(read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest) && manifest == "-- probe resdesc\n");
     assert(read_text(arch_dir() + "/CustomMod.ttarch2", manifest));
+    assert(read_text(arch_dir() + "/Custom_Cutscenes/probe.ini", manifest) && manifest == "probe data\n");
     auto sync2 = ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path);
     assert(sync2.installed.empty());
     auto sync3 = ttmod::sync_resdesc_installs({}, arch_dir(), state_path);
-    assert(sync3.removed.size() == 2);
+    assert(sync3.removed.size() == 3);
     assert(!read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest));
+    assert(!read_text(arch_dir() + "/Custom_Cutscenes/probe.ini", manifest));
     // Reinstall, tamper with the installed copy, then disable: kept.
-    assert(ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path).installed.size() == 2);
+    assert(ttmod::sync_resdesc_installs(enabled, arch_dir(), state_path).installed.size() == 3);
     assert(read_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest));
     write_text(arch_dir() + "/_resdesc_50_Probe.lua", manifest + "user edit\n");
     auto sync5 = ttmod::sync_resdesc_installs({}, arch_dir(), state_path);

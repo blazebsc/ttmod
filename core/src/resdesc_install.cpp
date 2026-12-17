@@ -17,6 +17,7 @@ namespace fs = std::filesystem;
 
 constexpr uint64_t kMaxResdescBytes = 4ull << 20;
 constexpr uint64_t kMaxArchiveBytes = 512ull << 20;
+constexpr uint64_t kMaxLooseBytes = 64ull << 20;
 constexpr uint64_t kMaxModTotalBytes = 2ull << 30;
 
 std::string lower_of(const std::string& s) {
@@ -154,17 +155,24 @@ ResdescReport sync_resdesc_installs(const std::vector<ResdescSourceMod>& enabled
         if (!fs::is_directory(rdir, ec)) continue;
         uint64_t mod_total = 0;
         std::vector<fs::path> entries;
-        for (auto& e : fs::directory_iterator(rdir, ec)) {
+        for (auto& e : fs::recursive_directory_iterator(rdir, ec)) {
             if (e.is_regular_file(ec)) entries.push_back(e.path());
         }
         std::sort(entries.begin(), entries.end());
         for (const auto& p : entries) {
-            std::string name = p.filename().string();
-            std::string lower = lower_of(name);
+            // Install layout mirrors resdesc/ recursively (CE ships
+            // Custom_Cutscenes/*.ini data next to its sets).
+            std::string rel = fs::relative(p, rdir, ec).generic_string();
+            if (ec || rel.empty() || rel.find('\t') != std::string::npos ||
+                rel.find('\n') != std::string::npos) {
+                report.log.push_back("skipped unusable path " + p.string() + " from " + mod.id);
+                continue;
+            }
+            std::string name = rel;
+            std::string lower = lower_of(p.filename().string());
             bool resdesc = is_resdesc_name(lower);
             bool archive = is_archive_name(lower);
-            if (!resdesc && !archive) continue;
-            uint64_t cap = resdesc ? kMaxResdescBytes : kMaxArchiveBytes;
+            uint64_t cap = resdesc ? kMaxResdescBytes : archive ? kMaxArchiveBytes : kMaxLooseBytes;
             uint64_t size = fs::file_size(p, ec);
             if (ec || size > cap || mod_total + size > kMaxModTotalBytes) {
                 report.log.push_back("skipped oversize " + name + " from " + mod.id);
@@ -202,6 +210,9 @@ ResdescReport sync_resdesc_installs(const std::vector<ResdescSourceMod>& enabled
             if (file_io::remove_file(dst) == 0) {
                 report.removed.push_back(name);
                 report.log.push_back("removed " + name + " (was " + rec.mod_id + ")");
+                // Prune directories we created that are now empty.
+                fs::path dir = fs::path(dst).parent_path();
+                while (!dir.empty() && dir != fs::path(archives_dir) && fs::remove(dir, ec)) dir = dir.parent_path();
             }
         } else {
             report.log.push_back("conflict: " + name + " changed on disk - left untouched");
@@ -226,6 +237,10 @@ ResdescReport sync_resdesc_installs(const std::vector<ResdescSourceMod>& enabled
         if (present && pit == previous.end()) {
             report.log.push_back("conflict: " + name + " exists with different contents - left untouched");
             continue;
+        }
+        {
+            fs::path parent = fs::path(dst).parent_path();
+            if (!parent.empty()) fs::create_directories(parent, ec);
         }
         if (copy_atomic(want.src_path, dst)) {
             next_state[name] = Recorded{want.mod_id, want.hash};

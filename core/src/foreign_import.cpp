@@ -397,6 +397,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         bool has_png = false;
         std::map<std::string, Payload> payloads; // by lowercase basename
         std::map<std::string, Payload> resdesc_payloads; // _resdesc_50_*.lua by lowercase basename
+        std::map<std::string, Payload> loose_payloads;   // .ini / Custom_Cutscenes/** by lowercase path
         uint64_t total_payload = 0;
         bool over_cap = false;
         for (mz_uint i = 0; i < count; ++i) {
@@ -413,7 +414,12 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             std::string lower_base = lower_of(base);
             bool is_resdesc = ext == ".lua" &&
                               (lower_base.rfind("_resdesc", 0) == 0 || lower_base.rfind("_rescdesc", 0) == 0);
-            if (!is_resdesc && !payload_ext(ext)) continue;
+            std::string norm_name = name;
+            for (char& c : norm_name)
+                if (c == '\\') c = '/';
+            std::string lower_path = lower_of(norm_name);
+            bool is_loose = ext == ".ini" || lower_path.find("custom_cutscenes/") != std::string::npos;
+            if (!is_resdesc && !is_loose && !payload_ext(ext)) continue;
             if (st.m_uncomp_size > kMaxPayloadBytes || total_payload + st.m_uncomp_size > kMaxTotalPayloadBytes) {
                 over_cap = true;
                 break;
@@ -423,6 +429,13 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
                 if (resdesc_payloads.count(key)) continue; // first wins
                 total_payload += st.m_uncomp_size;
                 resdesc_payloads[key] = Payload{base, key, st.m_uncomp_size, i, false};
+                continue;
+            }
+            if (is_loose && !payload_ext(ext)) {
+                std::string lkey = lower_path;
+                if (loose_payloads.count(lkey)) continue; // first wins
+                total_payload += st.m_uncomp_size;
+                loose_payloads[lkey] = Payload{norm_name, lkey, st.m_uncomp_size, i, false};
                 continue;
             }
             if (payloads.count(key)) continue; // first wins
@@ -512,6 +525,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         // descriptions + custom (non-stock) archives go to resdesc/,
         // managed-installed into archives/ at launch by the runtime.
         size_t resdesc_copied = 0;
+        size_t loose_copied = 0;
         bool resdesc_extract_failed = false;
         {
             bool any_resdesc = !resdesc_payloads.empty();
@@ -536,6 +550,56 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
                     } else {
                         resdesc_extract_failed = true;
                         report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
+                    }
+                }
+                // Loose data files ship alongside the sets (CE's
+                // Custom_Cutscenes/*.ini): preserve their relative
+                // layout under resdesc/, stripping any single common
+                // top folder the zip wrapped them in.
+                if (!loose_payloads.empty()) {
+                    auto splitPath = [](const std::string& p) {
+                        std::vector<std::string> parts;
+                        size_t s = 0;
+                        while (s < p.size()) {
+                            size_t sl = p.find('/', s);
+                            parts.push_back(p.substr(s, sl == std::string::npos ? std::string::npos : sl - s));
+                            if (sl == std::string::npos) break;
+                            s = sl + 1;
+                        }
+                        return parts;
+                    };
+                    std::vector<std::vector<std::string>> all;
+                    for (auto& [k, pl] : loose_payloads) all.push_back(splitPath(k));
+                    // Strip one leading folder only when it is a
+                    // wrapper around a real data layout (every entry
+                    // shares it and at least one entry goes deeper);
+                    // a lone Custom_Cutscenes/*.ini keeps its folder.
+                    size_t common = 0;
+                    if (!all.empty()) {
+                        bool strip = true;
+                        bool deeper = false;
+                        for (auto& parts : all) {
+                            if (parts.size() < 2 || parts[0] != all[0][0]) strip = false;
+                            if (parts.size() >= 3) deeper = true;
+                        }
+                        common = (strip && deeper) ? 1 : 0;
+                    }
+                    for (auto& [k, pl] : loose_payloads) {
+                        auto parts = splitPath(pl.basename); // original case
+                        std::string rel;
+                        for (size_t i = common; i < parts.size(); ++i) {
+                            if (!rel.empty()) rel += "/";
+                            rel += parts[i];
+                        }
+                        if (rel.empty()) rel = pl.basename;
+                        fs::path dst = rdir / rel;
+                        fs::create_directories(dst.parent_path(), ec);
+                        if (mz_zip_reader_extract_to_file(&zip, pl.index, dst.string().c_str(), 0)) {
+                            loose_copied++;
+                        } else {
+                            resdesc_extract_failed = true;
+                            report.log.push_back(zip_name + ": extracting " + pl.basename + " failed");
+                        }
                     }
                 }
             }
@@ -601,6 +665,9 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         for (size_t i = 0; i < rebuilt.size(); ++i) line += (i ? ", " : "") + rebuilt[i];
         if (resdesc_copied > 0)
             line += (rebuilt.empty() ? "" : ", ") + std::to_string(resdesc_copied) + " resdesc file(s)";
+        if (loose_copied > 0)
+            line += (rebuilt.empty() && resdesc_copied == 0 ? "" : ", ") + std::to_string(loose_copied) +
+                    " data file(s)";
         line += ") - restart the game to load it";
         report.log.push_back(line);
         if (hit_payloads.size() < payloads.size()) {

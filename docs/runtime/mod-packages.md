@@ -88,9 +88,12 @@ them by **managed install**:
 
 - Convention: a mod folder may carry a `resdesc/` directory holding
   `_resdesc_50_*.lua` descriptions (the `_rescdesc_` misspelling is
-  tolerated, as in some shipped files) and their `.ttarch2`
-  archives. The foreign auto-import writes exactly this layout for
-  resdesc-shaped GameBanana/Nexus zips.
+  tolerated, as in some shipped files), their `.ttarch2` archives,
+  and any loose data subtrees (e.g. the Cutscene Editor's
+  `Custom_Cutscenes/*.ini`) — the whole tree installs recursively,
+  preserving relative paths. The foreign auto-import writes exactly
+  this layout for resdesc-shaped GameBanana/Nexus zips (loose `.ini`
+  / `Custom_Cutscenes/**` entries ride along).
 - At startup, after the plan is built, the framework syncs enabled
   mods' `resdesc/` files into `<game>/archives/`, tracked in
   `ttmod/resdesc-installed.txt` (mod id, filename, content hash).

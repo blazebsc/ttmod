@@ -97,6 +97,9 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   stack buffer overflowed the InitThread stack (crash on first
   install; adopt path masked it) — heap buffer now, verified
   end-to-end (both files installed, tracked, plugins init clean).
+  Follow-up same day: recursive resdesc/ install (CE's three sets
+  + Custom_Cutscenes data install/remove cleanly in-game; user
+  confirmed BoundBreaker F6 freecam works in gameplay).
 
 ## 2026-11-14 skip-intro example plugin (`examples/skip-intro/`)
 
