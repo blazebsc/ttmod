@@ -29,11 +29,14 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.13.0** (released in `../release/`), plugin ABI **v5**, native
-  tests green (40/40 as of 2026-12-01), win32 gate green.
+- Version **0.17.0** (released 2026-12-17, github.com/blazebsc/ttmod),
+  plugin ABI **v7**, native tests green (41/41), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
-  resource overrides, in-game Mods menu (list → details → config rows),
-  config-driven label tinting.
+  resource overrides, in-game Mods menu (list → details → config rows,
+  paging, profiles, update check), config-driven label tinting,
+  GameBanana/Nexus foreign auto-import (loose + resdesc packages),
+  managed resdesc install (BoundBreaker/CE-style mods), skin converter
+  (all six appearances verified in-game).
 
 ## 2026-12-16 foreign loose-file auto-import (GameBanana/Nexus zips)
 
