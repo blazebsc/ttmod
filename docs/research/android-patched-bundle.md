@@ -175,10 +175,22 @@ mod *scripts* don't execute and resource sets don't mount here —
 `getenv("MCSM_MODS")` in the patcher sees nothing despite Java
 `Os.setenv` (load-order/environ quirk; possibly emulator-specific).
 On-device acceptance is therefore proven to the install/count
-level, not yet to script execution. Freddy's PC-format mesh/texture
-entries inside ttarch2 also still need a visual check (the loader's
-PC→Android texture/mesh conversion only applies to loose files in
-`Archives/`, not entries inside archives).
+level, not yet to script execution.
+
+**Loose-drop path works today (2026-12-17):** dropping a PC
+`.d3dmesh` loose into `files/Archives/` gets it converted in place
+by `ConfigApplication.convertPcTextures` (`mods: Archives: 1 PC
+model(s) converted to Android's`, file shrank 1,051,577 → ~869K)
+and served over the game's own via the generated `MCSMArchives`
+set (priority 5000) — no MCSM_MODS env involvement (pure Java +
+engine loose-file lookup). So GameBanana-style loose payload mods
+work on Android *now* by unzipping into `Archives/`; PC textures
+get BGRA→ARGB + format-byte conversion and PC meshes go through
+the loader's MeshConverter. Entries *inside* ttarch2 archives are
+not converted — for those, extract entries loose into `Archives/`
+instead of wrapping in a `.mod` ttarch2. Native `.so` mods are
+gated by the same empty env handoff (Pillarbox counted by Java,
+never loaded on this emulator).
 
 ## Implications for TTMod-side work
 
