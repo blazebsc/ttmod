@@ -14,6 +14,10 @@ echo "TTMod release $VER -> $R"
 rm -rf "$R"
 mkdir -p "$R/examples"
 cp "$T/build-win32/dinput8.dll" "$T/build-win32/ttmod_framework.dll" "$R/" || exit 1
+# Same framework under the .asi name, for loaders that boot via ASI plugins
+# (Ultimate ASI Loader alternate install, docs/user/install.md §2b). Inert
+# without such a loader; never run both bootstraps at once.
+cp "$T/build-win32/ttmod_framework.dll" "$R/ttmod_framework.asi" || exit 1
 # Author CLI binaries (separate release assets; ttmodw downloads these).
 # Players only need the 2 DLLs - the CLI is for mod authors (new/check).
 cp "$T/build/ttmod" "$R/ttmod-cli-$VER-linux-x64" || exit 1

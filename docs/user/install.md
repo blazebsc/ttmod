@@ -35,6 +35,30 @@ DLLs to uninstall the framework itself. Windows may warn that these
 are unsigned files ("Windows protected your PC" → More info → Run
 anyway is the normal path; never disable your antivirus wholesale).
 
+## 2b. Alternate: load via Ultimate ASI Loader (optional, advanced)
+TTMod's framework also runs as a plain ASI plugin. If you already use
+[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)
+(e.g. for other `.asi` mods) — or a future game build lacks a `dinput8`
+import — you can load TTMod through it instead of the bundled proxy:
+
+1. Remove the bundled `dinput8.dll` (TTMod's proxy).
+2. Copy Ultimate ASI Loader's **Win32** `dinput8.dll` into the game
+   folder (32-bit loader for this 32-bit game; its other proxy names
+   like `version.dll` also work).
+3. Copy `ttmod_framework.dll` as **`ttmod_framework.asi`** into the
+   same folder (the release zip ships this copy ready-made).
+4. Proton: the `WINEDLLOVERRIDES` entry from §2 must name whichever
+   file you used as the loader (`dinput8.dll=n,b`, or `version.dll=n,b`
+   if you named UAL `version.dll`).
+
+Verified in-game (Wine): single framework start, hooks + mods live.
+**Never run both loaders at once** (e.g. UAL as `version.dll` *and*
+TTMod's `dinput8.dll` proxy): the framework refuses a second init in
+the same process, but don't rely on it — pick one bootstrap. To go
+back: delete the UAL DLL + `ttmod_framework.asi`, restore the two
+DLLs from §2. TTMod itself is **not** bundled with or dependent on
+UAL; this is only an alternate entry door.
+
 ## 3. First launch — check the Mods button
 
 Launch the game. TTMod creates `mods/`, `config/`, `logs/` and the

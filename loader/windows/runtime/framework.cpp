@@ -1045,11 +1045,37 @@ static DWORD WINAPI InitThread(LPVOID self) {
     return 0;
 }
 
+// Single-init guard. The framework is entered two ways: our dinput8 proxy
+// LoadLibrary("ttmod_framework.dll") (DllMain only), or an ASI loader
+// (e.g. Ultimate ASI Loader) loading this DLL renamed ttmod_framework.asi
+// (DllMain fires, then InitializeASI is called). A named mutex makes init
+// once-per-process even across two DLL copies (both loaders active); the
+// handle is intentionally never closed.
+static volatile LONG g_init_started = 0;
+static HANDLE g_init_mutex = nullptr;
+
+static void start_init_once(HMODULE self) {
+    if (InterlockedCompareExchange(&g_init_started, 1, 0) != 0) return;
+    g_init_mutex = CreateMutexA(nullptr, FALSE, "Local\\TTModFrameworkInit");
+    if (g_init_mutex && GetLastError() == ERROR_ALREADY_EXISTS) return; // sibling copy owns init
+    DisableThreadLibraryCalls(self);
+    HANDLE t = CreateThread(nullptr, 0, InitThread, self, 0, nullptr);
+    if (t) CloseHandle(t);
+}
+
+// Ultimate ASI Loader entry point: called after LoadLibrary, outside the
+// loader lock. No-op when DllMain already started init.
+extern "C" __declspec(dllexport) void InitializeASI() {
+    HMODULE self = nullptr;
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR)&InitializeASI, &self))
+        start_init_once(self);
+}
+
 BOOL APIENTRY DllMain(HMODULE self, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
-        DisableThreadLibraryCalls(self);
-        HANDLE t = CreateThread(nullptr, 0, InitThread, self, 0, nullptr);
-        if (t) CloseHandle(t);
+        start_init_once(self);
     } else if (reason == DLL_PROCESS_DETACH) {
         // LOADER-LOCK POLICY (review 2026-10-16): DETACH runs under the OS
         // loader lock, with other threads still running. Complex teardown
