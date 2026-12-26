@@ -1,5 +1,11 @@
 # TTMod — Next Steps Roadmap
 
+> **Status (2026-12-26): SUPERSEDED — kept as design history.**
+> Everything below shipped or was closed by ADR-008/007/009 + the 34-PR
+> roadmap. Live state: `MODLOG.md` §Current state. Contracts:
+> `docs/runtime/api-policy.md` (load phases), `native-abi.md` (ABI v7),
+> `in-game-mod-menu.md`, `lua.md`. Do not extend the PR lists below.
+
 ## Purpose
 
 This document describes what should happen next in the TTMod refactor, what is already in place, the recommended implementation order, and the final architecture the project should converge on.
@@ -37,25 +43,28 @@ The refactor has already completed most of the security/correctness foundation a
 
 ### Most important current architectural reality
 
-The project is now in a transition state:
+The project is NOT in transition anymore — the roadmap below is closed:
 
 ```text
-Security / correctness foundation       mostly complete
-Domain model                             close to complete
-Runtime ownership                        started
-Script abstraction                      started
-Game Lua integration                     still profile/hook heavy
-TTMod Lua backend                         exists for Lua 5.4
+Security / correctness foundation       complete (tests + fuzz + CI)
+Domain model                             authoritative (ModPlan-driven)
+Runtime ownership                        shipped (RuntimeOwner, phases contracted)
+Script abstraction                       shipped (ScriptVm, Lua + Luau)
+Game Lua integration                     shipped (late anchor-verified bridge)
+TTMod Lua backend                         shipped (Lua 5.4)
 Luau backend                              shipped (PR 31, in-game 2026-10-16)
-Native plugin ABI                         needs formalization
-Cross-runtime bridge                     planned
+Native plugin ABI                         formalized, v7 (native-abi.md)
+Cross-runtime bridge                     shipped (register_api / queue_ui_chunk)
 ```
 
-The next phase should therefore focus on making the new abstractions authoritative rather than adding large new feature sets.
+Current version: **0.17.1**, plugin ABI **v7**, native tests 41/41.
+History below this line is the pre-ship roadmap, kept for evidence.
 
 ## 2. Priority System
 
 ### P0 — Do these before major runtime feature work
+
+> **CLOSED** — all items below shipped (see banner at top).
 
 These are the remaining items that define whether the refactor has a stable core.
 - Finish Result<T> migration.
