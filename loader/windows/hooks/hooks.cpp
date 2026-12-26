@@ -27,7 +27,6 @@
 #include "stage.hpp"
 #include "ttmod/events.hpp"
 #include "ttmod/log.hpp"
-#include "ttmod/lua_bridge.hpp"
 #include "ttmod/pathnorm.hpp"
 #include "ttmod/runtime.hpp"
 #include "ttmod/sigmatch.hpp"

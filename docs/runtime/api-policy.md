@@ -1,11 +1,12 @@
 # M17 API stability policy
 
 ## Versioning
-- Plugin ABI: integer versions, append-only fields. Host v6 loads manifests
-  api 1–6; v1–v5 plugins run unmodified (proven in Wine side-by-side).
+- Plugin ABI: integer versions, append-only fields. Host v7 loads manifests
+  api 1–7; v1–v6 plugins run unmodified (proven in Wine side-by-side).
   - v5 appended `queue_ui_chunk` (Lua execution; contract in
     `docs/runtime/native-abi.md`); v6 appended `register_api`
-    (plugin-provided script bindings).
+    (plugin-provided script bindings); v7 appends `register_api2`
+    (same with a declared API version string).
 - Manifest schema: additive optional fields only. Unknown fields are SKIPPED
   (parsers), never errors - old manifests keep working.
 - Package format: `package_format` int, default 1; >1 rejected (can't fake

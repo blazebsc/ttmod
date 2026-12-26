@@ -28,7 +28,6 @@
 #include "script/luau/luau_vm.hpp"
 #include "ttmod/modconfig.hpp"
 #include "ttmod/validate.hpp"
-#include "ttmod/uiqueue.hpp"
 #include <filesystem>
 #include "ttmod/modstate.hpp"
 #include "ttmod/foreign_import.hpp"
@@ -38,7 +37,6 @@
 #include "events.hpp"
 #include "hooks.hpp"
 #include "lua_bridge.hpp"
-#include "ttmod/lua_bridge.hpp"
 #include "ttmod/lua_bridge.hpp"
 #include "menu_bridge.hpp"
 #include "mods.hpp"

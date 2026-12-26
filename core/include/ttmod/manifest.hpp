@@ -4,7 +4,6 @@
 #include <vector>
 #include <string_view>
 #include <utility>
-#include <vector>
 #include "ttmod/modconfig.hpp"
 #include "ttmod/profile.hpp"
 #include "ttmod/modid.hpp"

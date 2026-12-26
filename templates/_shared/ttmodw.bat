@@ -11,7 +11,7 @@ if not defined BIN if exist "%USERPROFILE%\.cache\ttmod\%VER%\ttmod.exe" set "BI
 if not defined BIN (
   set "DEST=%USERPROFILE%\.cache\ttmod\%VER%"
   if not exist "%DEST%" mkdir "%DEST%"
-  powershell -NoProfile -Command "Invoke-WebRequest -Uri 'https://github.com/blazebsc/ttmod/releases/download/v%VER%/ttmod-cli-%VER%-windows-x64.exe' -OutFile '%DEST%\ttmod.exe'"
+  powershell -NoProfile -Command "Invoke-WebRequest -Uri 'https://github.com/blazebsc/ttmod/releases/download/v%VER%/ttmod-cli-%VER%-windows-x86.exe' -OutFile '%DEST%\ttmod.exe'"
   set "BIN=%DEST%\ttmod.exe"
 )
 "%BIN%" %*

@@ -21,7 +21,7 @@ cp "$T/build-win32/ttmod_framework.dll" "$R/ttmod_framework.asi" || exit 1
 # Author CLI binaries (separate release assets; ttmodw downloads these).
 # Players only need the 2 DLLs - the CLI is for mod authors (new/check).
 cp "$T/build/ttmod" "$R/ttmod-cli-$VER-linux-x64" || exit 1
-cp "$T/build-win32/ttmod.exe" "$R/ttmod-cli-$VER-windows-x64.exe" || exit 1
+cp "$T/build-win32/ttmod.exe" "$R/ttmod-cli-$VER-windows-x86.exe" || exit 1
 # Crash-recovery switches (double-click in the game folder).
 cp "$T/tools/release/DISABLE-ALL-MODS.bat" "$T/tools/release/ENABLE-MODS.bat" \
    "$T/tools/release/MAKE-SUPPORT-ZIP.bat" "$R/" || exit 1

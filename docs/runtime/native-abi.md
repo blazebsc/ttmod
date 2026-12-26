@@ -1,6 +1,6 @@
 # Native plugin ABI (roadmap PR 20): formal contract
 
-**Status:** IMPLEMENTED (v6 current). This page is the contract; `plugins.md` keeps
+**Status:** IMPLEMENTED (v7 current). This page is the contract; `plugins.md` keeps
 the build history and proven-log.
 
 ## Boundary
@@ -11,9 +11,9 @@ non-x86 PEs; `thread_id` is 32-bit LLP64 - noted in the header).
 
 ## Versioning
 
-- `TTMOD_PLUGIN_API_VERSION` (now 6) revs on any field addition. History
+- `TTMOD_PLUGIN_API_VERSION` (now 7) revs on any field addition. History
   is append-only: v2 subscribe/unsubscribe, v3 get_state, v4 mod
-  listing, v5 queue_ui_chunk, v6 register_api. Older plugins keep
+  listing, v5 queue_ui_chunk, v6 register_api, v7 register_api2. Older plugins keep
   working (exact-match version checks in hello-mcsm/title-mcsm were
   replaced with range checks for exactly this reason).
 - Rule: **append last, never insert or reorder** - every older offset is
@@ -138,6 +138,10 @@ or negative (bad key, duplicate, bad arity).
   the Null VM accepts and ignores (real activation with a real backend).
 - hello-mcsm registers `ping` as the copy-paste demo (v6-gated with the
   `>=` + null-check idiom).
+- v7 `register_api2` is the same registration with a caller-declared API
+  version string (e.g. `"2.1"`), recorded per binding and surfaced via
+  `ttmod.mods.get` rows so consumers can check a provider's surface
+  before calling. NULL registers as unversioned.
 
 ## Thread rules
 
