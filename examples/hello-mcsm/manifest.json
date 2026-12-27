@@ -3,5 +3,9 @@
     "name": "Hello MCSM",
     "version": "1.0.0",
     "api": 1,
-    "games": ["minecraft-story-mode:s1"]
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugin.dll",
+    "arch": "x86"
 }

@@ -29,9 +29,10 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.2** (2026-12-27; tag push publishes through the
-  automatic release workflow `.github/workflows/release.yml`; the
-  mod-sheet/engine-scout fixes are example-level, ABI v7 unchanged),
+- Version **0.17.3** (2026-12-27; post-release audit cleanup: tracked
+  stray DLL removed, `ttmod check` legacy `plugin.dll` fix, example
+  manifests declare their plugin, lua.md ABI v7 note; tag push
+  publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (41/41), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +41,24 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-27 post-release audit cleanup (0.17.3)
+
+- Removed accidentally tracked `build-winmod_framework.dll` (a 96 KB copy
+  of `dinput8.dll` committed at repo root) and deleted the stale 211 MB
+  `cmake-build-debug/`; `.gitignore` now ignores `/cmake-build-*/`.
+- `ttmod check`: legacy layout (manifest without a `plugin` key + root
+  `plugin.dll`, which the loader has always accepted) is now validated
+  for PE/arch and no longer falsely warns "does nothing". Declared-plugin
+  path messages unchanged. Verified: ok with real plugin.dll; error for
+  missing or non-PE plugin.dll; truly empty mods still warn.
+- Legacy plugin example manifests (event-log, hello-mcsm, modcount,
+  session-clock, title-mcsm, titleprefix) now declare
+  `"plugin": "plugin.dll"` + `"arch": "x86"` (matches loader fallback +
+  template); `make_release.sh` zips still build + validate.
+- `docs/runtime/lua.md`: "mod-facing surface today" documents ABI
+  v6/v7 `register_api`/`register_api2`; stale "no register_script /
+  Lua-value API beyond this" removed.
 
 ## 2026-12-27 release automation + example mods
 

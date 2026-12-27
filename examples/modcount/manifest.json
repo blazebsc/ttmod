@@ -3,5 +3,9 @@
     "name": "Mod Count",
     "version": "1.0.0",
     "api": 4,
-    "games": ["minecraft-story-mode:s1"]
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugin.dll",
+    "arch": "x86"
 }

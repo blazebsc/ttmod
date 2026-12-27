@@ -132,20 +132,27 @@ int cmd_check(int argc, char** argv) {
         }
     }
 
+    // Legacy layout: a manifest with no "plugin" key still loads a root
+    // plugin.dll (framework.cpp/modscan.hpp fallback). Check it the same
+    // way instead of claiming the mod "does nothing".
+    std::filesystem::path plugin_file;
     if (!m.plugin.path.empty()) {
-        std::filesystem::path p = dir / m.plugin.path;
-        if (!file_exists(p)) {
+        plugin_file = dir / m.plugin.path;
+        if (!file_exists(plugin_file))
             fail("declared plugin missing: " + m.plugin.path + " (build it first — see README)");
-        } else {
-            auto pe = ttmod::parse_pe(p.string());
-            if (!pe.ok()) {
-                fail("plugin is not a PE image: " + m.plugin.path);
-            } else if (m.compat.arch != ttmod::Architecture::Any) {
-                const char* want = m.compat.arch == ttmod::Architecture::X64 ? "x64" : "x86";
-                if (std::strcmp(ttmod::arch_name(pe.value().machine), want) != 0)
-                    fail(std::string("plugin arch mismatch: manifest says ") + want + " but DLL is " +
-                         ttmod::arch_name(pe.value().machine) + " (" + m.plugin.path + ")");
-            }
+    } else if (file_exists(dir / "plugin.dll")) {
+        plugin_file = dir / "plugin.dll";
+    }
+    if (!plugin_file.empty() && file_exists(plugin_file)) {
+        const std::string shown = m.plugin.path.empty() ? std::string("plugin.dll") : m.plugin.path;
+        auto pe = ttmod::parse_pe(plugin_file.string());
+        if (!pe.ok()) {
+            fail("plugin is not a PE image: " + shown);
+        } else if (m.compat.arch != ttmod::Architecture::Any) {
+            const char* want = m.compat.arch == ttmod::Architecture::X64 ? "x64" : "x86";
+            if (std::strcmp(ttmod::arch_name(pe.value().machine), want) != 0)
+                fail(std::string("plugin arch mismatch: manifest says ") + want + " but DLL is " +
+                     ttmod::arch_name(pe.value().machine) + " (" + shown + ")");
         }
     }
 
@@ -153,7 +160,7 @@ int cmd_check(int argc, char** argv) {
         if (!file_exists(dir / to)) fail("override replacement missing: " + to + " (for " + from + ")");
     }
 
-    if (m.entrypoints.empty() && m.plugin.path.empty() && m.overrides.files.empty())
+    if (m.entrypoints.empty() && plugin_file.empty() && m.overrides.files.empty())
         warn("mod declares no entrypoint, plugin, or file overrides — it does nothing");
 
     std::printf("%s: %s %s — %d error(s), %d warning(s)\n", errors ? "INVALID" : "ok", m.identity.id.str().c_str(),

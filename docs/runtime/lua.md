@@ -29,8 +29,12 @@
 - ABI v5 `queue_ui_chunk`: plugins queue a Lua source chunk that runs on the
   game's script thread at the next script-resource load (results/errors are
   invisible to the plugin; queue holds 16). Chunks can call
-  `ttmod_menu_log(...)` to trace into `ttmod.log`. No general
-  `register_script` / Lua-value API beyond this.
+  `ttmod_menu_log(...)` to trace into `ttmod.log`.
+- ABI v6/v7 `register_api` / `register_api2`: native plugins register
+  functions callable from TTMod Lua and Luau as
+  `ttmod.native["<plugin-id>"].<name>` (v7 adds a declared API version
+  string surfaced via `ttmod.mods.get(...).apis`). Values cross by value
+  for nil/bool/number/string; see `native-abi.md`.
 
 ## Thread context (observed)
 - Framework init: dedicated init thread at process attach.
