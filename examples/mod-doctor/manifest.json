@@ -1,0 +1,28 @@
+{
+    "id": "mod.doctor",
+    "name": "Mod Doctor",
+    "version": "1.0.0",
+    "description": "Audits installed mods at launch and writes doctor-report.txt (in this mod's folder) plus a summary in ttmod.log.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "permissions": ["mods.read", "filesystem.write"],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "config": [
+        {
+            "key": "verbose",
+            "type": "bool",
+            "label": "List every mod in report",
+            "default": true
+        },
+        {
+            "key": "recommend_warnings",
+            "type": "bool",
+            "label": "Warn on missing recommended mods",
+            "default": true
+        }
+    ],
+    "license": "MIT"
+}

@@ -14,6 +14,7 @@ in a checkout root generates fresh starters from `templates/`).
 | Offer settings in the Mods menu | `config-showcase/` | every config type read back (also demos an *optional* dependency: remove `counter-lua` and watch the recommendation row) |
 | Typed Luau instead of Lua | `hello-luau/`, `luau-typed/` | `hello from Luau` |
 | Run code on the game's own Lua | `hello-telltale/` | game-state log line via `ttmod_menu_log` |
+| Audit installed mods (mods.read + fs.write + config) | `mod-doctor/` | `mod.doctor: Scanned …` + `doctor-report.txt` in the mod folder |
 | Call native code from Lua | `mixed-demo/` | `add binding registered` |
 | Recolour the Mods menu | `menu-theme/` | menu text tinted per `config/menu.theme.json` |
 | Skip the intro screens | `skip-intro/` | straight to main menu (~1 s) |
@@ -22,6 +23,6 @@ in a checkout root generates fresh starters from `templates/`).
 
 `chunk-ticker`, `telltale-watch`, `state-snap`, `play-logger`,
 `menu-watch`, `demo-config`, `event-log`, `mod-count`,
-`session-clock`, `title-*`, `hello-mcsm` — each proves one loader
+`session-clock`, `title-*`, `hello-mcsm`, `engine-scout` — each proves one loader
 behavior under test. Read them when you need that exact trick;
 don't ship them as-is.

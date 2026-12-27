@@ -1,0 +1,13 @@
+{
+    "id": "engine.scout",
+    "name": "Engine Scout",
+    "version": "1.0.0",
+    "description": "Read-only report of which Telltale game-script globals exist on each game Lua state (ttmod.log on menu states). Safe groundwork for script mods.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["telltale-lua"],
+    "entrypoints": {
+        "telltale-lua": "game.lua"
+    },
+    "license": "MIT"
+}
