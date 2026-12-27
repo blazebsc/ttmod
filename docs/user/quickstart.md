@@ -31,14 +31,17 @@ syntax, plugin arch — without launching the game:
 ```
 
 No CLI at all? The release zip `ttmod-templates-<ver>.zip` contains
-the same four starters as plain folders: unzip, pick lua/luau/game/
-plugin, rename the placeholder id `my.first.mod`, drop into `mods/`.
+the same five starters as plain folders: unzip, pick lua/luau/game/
+plugin/content, rename the placeholder id `my.first.mod`, drop into `mods/`.
 
 That writes a complete, valid mod folder: `manifest.json`,
 `main.lua` with a working example (logging + a persisted config
 value), and a README. Other kinds: `--kind luau` (typed Luau),
 `--kind game` (runs on the game's own Lua), `--kind plugin`
-(native C++).
+(native C++), `--kind content` (files-only pack bound to a host mod).
+`--kind content`'s manifest uses `content_for` + `files` instead of code;
+set `content_for` to the host mod's id and list replacement files under
+`files/`.
 
 ## 3. Make it yours (5 minutes)
 

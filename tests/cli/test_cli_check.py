@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""CLI regression tests for `ttmod check` (legacy plugin.dll layout, declared
+plugin errors, PE/arch validation) and `ttmod new --kind content`.
+
+Usage: test_cli_check.py <path-to-ttmod-binary>
+No game files needed; synthetic minimal PE headers only.
+"""
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+
+TTMOD = sys.argv[1]
+
+
+def run(*args):
+    return subprocess.run([TTMOD, *args], capture_output=True, text=True)
+
+
+def write_manifest(d, extra=None):
+    m = {
+        "id": "test.mod",
+        "name": "Test Mod",
+        "version": "1.0.0",
+        "api": 1,
+        "games": ["minecraft-story-mode:s1"],
+    }
+    if extra:
+        m.update(extra)
+    with open(os.path.join(d, "manifest.json"), "w") as f:
+        json.dump(m, f)
+
+
+def make_pe(machine=0x014C):
+    """Minimal 512-byte PE header enough for ttmod::parse_pe_bytes."""
+    b = bytearray(512)
+    b[0:2] = b"MZ"
+    struct.pack_into("<I", b, 0x3C, 0x40)  # e_lfanew
+    b[0x40:0x44] = b"PE\0\0"
+    struct.pack_into("<H", b, 0x44, machine)
+    struct.pack_into("<H", b, 0x58, 0x010B)  # optional header magic
+    return bytes(b)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as root:
+        # 1. truly empty mod -> warning, exit 0
+        d = os.path.join(root, "empty")
+        os.makedirs(d)
+        write_manifest(d)
+        r = run("check", d)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "does nothing" in r.stdout, r.stdout
+
+        # 2. declared plugin missing -> error
+        d = os.path.join(root, "missing")
+        os.makedirs(d)
+        write_manifest(d, {"plugin": "plugins/missing.dll"})
+        r = run("check", d)
+        assert r.returncode != 0 and "declared plugin missing" in r.stdout, r.stdout
+
+        # 3. legacy layout: root plugin.dll (no manifest "plugin" key)
+        d = os.path.join(root, "legacy_ok")
+        os.makedirs(d)
+        write_manifest(d, {"arch": "x86"})
+        with open(os.path.join(d, "plugin.dll"), "wb") as f:
+            f.write(make_pe(0x014C))
+        r = run("check", d)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "warning: mod declares no entrypoint" not in r.stdout, r.stdout
+        assert "0 error(s), 0 warning(s)" in r.stdout, r.stdout
+
+        # 4. legacy non-PE plugin.dll -> error
+        d = os.path.join(root, "legacy_bad")
+        os.makedirs(d)
+        write_manifest(d)
+        with open(os.path.join(d, "plugin.dll"), "wb") as f:
+            f.write(b"not a dll")
+        r = run("check", d)
+        assert r.returncode != 0 and "plugin is not a PE image: plugin.dll" in r.stdout, r.stdout
+
+        # 5. legacy wrong arch -> error
+        d = os.path.join(root, "legacy_x64")
+        os.makedirs(d)
+        write_manifest(d, {"arch": "x86"})
+        with open(os.path.join(d, "plugin.dll"), "wb") as f:
+            f.write(make_pe(0x8664))
+        r = run("check", d)
+        assert r.returncode != 0 and "plugin arch mismatch" in r.stdout, r.stdout
+
+        # 6. content scaffold kind is accepted and checks clean
+        d = os.path.join(root, "content")
+        r = run("new", "test.content", d, "--kind", "content")
+        assert r.returncode == 0, r.stdout + r.stderr
+        r = run("check", d)
+        assert r.returncode == 0, r.stdout + r.stderr
+
+        # 7. bad kind message mentions content
+        r = run("new", "test.bad", os.path.join(root, "bad"), "--kind", "bogus")
+        assert r.returncode != 0 and "content" in r.stdout, r.stdout
+
+    print("cli-check: all cases passed")
+
+
+if __name__ == "__main__":
+    main()

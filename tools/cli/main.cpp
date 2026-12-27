@@ -6,7 +6,7 @@
 //   ttmod mods list <gamedir>
 //   ttmod mods info <gamedir> <id>
 //   ttmod mods enable|disable <gamedir> <id>
-//   ttmod new <id> <dir> [--kind lua|luau|game|plugin]
+//   ttmod new <id> <dir> [--kind lua|luau|game|plugin|content]
 //   ttmod check <moddir>
 #include <cstdio>
 #include <cstring>
@@ -22,7 +22,7 @@ int cmd_usage() {
               "  package info <file>\n"
               "  inspect <file.ttarch2>\n"
               "  map <ttmod.log>\n"
-              "  new <id> <dir> [--kind lua|luau|game|plugin]\n"
+              "  new <id> <dir> [--kind lua|luau|game|plugin|content]\n"
               "  check <moddir>\n"
               "  dev install <moddir> <gamedir> [--replace]\n"
               "  log <gamedir> [--follow] [--mod <id>]");

@@ -1,4 +1,4 @@
-// ttmod new <id> <dir> [--kind lua|luau|game|plugin]
+// ttmod new <id> <dir> [--kind lua|luau|game|plugin|content]
 // Scaffolds a ready-to-run mod folder from the embedded templates/
 // (same folders ship as ttmod-templates-<ver>.zip in releases — one
 // source of truth). Refuses to overwrite a non-empty directory.
@@ -54,7 +54,7 @@ std::string replace_all(std::string text, const std::string& from, const std::st
 } // namespace
 
 int cmd_new(int argc, char** argv) {
-    // argv: <id> <dir> [--kind lua|luau|game|plugin]
+    // argv: <id> <dir> [--kind lua|luau|game|plugin|content]
     if (argc < 2) return cmd_usage();
     std::string id = argv[0], dir = argv[1], kind = "lua";
     for (int i = 2; i < argc; ++i) {
@@ -74,7 +74,7 @@ int cmd_new(int argc, char** argv) {
     for (auto& f : kTemplateFiles)
         if (kind == f.kind) known = true;
     if (!known) {
-        std::printf("ttmod new: --kind must be lua|luau|game|plugin\n");
+        std::printf("ttmod new: --kind must be lua|luau|game|plugin|content\n");
         return 2;
     }
     std::filesystem::path root(dir);

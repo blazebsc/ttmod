@@ -8,7 +8,7 @@ would reopen it.
 - [002](002-uifx-reverted.md) - render flag-flattening reverted (flag means click-armed)
 - [003](003-setter-not-getter.md) - substitute at the setter, not the getter
 - [004](004-theme-color-in-core.md) - theme color decisions live in core, tested once
-- [005](005-runtime-declarations.md) - manifest declares runtimes/permissions; execution mapping deferred
+- [005](005-runtime-declarations.md) - manifest declares runtimes/permissions; execution mapping deferred (closed by 010)
 - [006](006-state-registry.md) - game Lua states get identity, not just a count
 - [007](007-version-grammar.md) - bounded version grammar, prerelease ignored, not SemVer
 - [008](008-result-access-contract.md) - Result access: explicit, ref-qualified, move via std::move(r).value()

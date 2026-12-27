@@ -205,6 +205,8 @@ if(PYTHON3_BIN)
   set_tests_properties(menumods_ui PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   add_test(NAME menuadd_wrap COMMAND ${PYTHON3_BIN} ${CMAKE_SOURCE_DIR}/tests/lua/test_menuadd_wrap.py)
   set_tests_properties(menuadd_wrap PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  add_test(NAME cli_check COMMAND ${PYTHON3_BIN} ${CMAKE_SOURCE_DIR}/tests/cli/test_cli_check.py $<TARGET_FILE:ttmod>)
+  set_tests_properties(cli_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
 
 # Fuzz targets (Stage I): Clang + libFuzzer only, never default builds.

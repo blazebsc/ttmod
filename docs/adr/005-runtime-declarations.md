@@ -1,6 +1,6 @@
 # ADR-005: manifest declares runtimes/permissions; execution mapping deferred
 
-- Status: accepted (2026-10-06)
+- Status: accepted (2026-10-06) — superseded by ADR-010 (2026-10-16)
 - Context: doc §§19-21 wants `runtimes`/`permissions` declarations plus a
   TTMod-owned Lua/Luau VM, enforcement, and multi-runtime execution.
 - Decision: parse + validate + surface now (`RuntimeSpec`, strict name

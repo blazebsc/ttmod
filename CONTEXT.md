@@ -30,10 +30,13 @@ Names for the seams. Use these terms exactly; do not invent synonyms.
 - **chunk** — a Lua string the bridge runs on the game state
   (`bridge_run_chunk`: balanced-stack + error-sink).
 - **runtime** — a declared execution environment (`lua`, `luau`,
-  `telltale-lua`, `native`); see `RuntimeSpec`. Declaration only until a
-  TTMod-owned VM exists (ADR-005).
-- **permission** — a declared capability request (`game.read`, `hooks`,
-  …); validated against the §21 allowlist, not enforced (ADR-005).
+  `telltale-lua`, `native`); see `RuntimeSpec`. `lua`/`luau` run on
+  TTMod-owned VMs (ADR-010), `telltale-lua` on game Lua states, `native`
+  via plugin DLLs.
+- **permission** — a declared capability request (`game.read`, `mods.read`,
+  `game.lua`, `filesystem.read`, `filesystem.write`, …); validated against
+  the allowlist and enforced for gated `ttmod.*` calls. A boundary for
+  script capabilities, never confinement for native plugin code.
 - **state registry** — observed identity + role per game Lua state
   (ADR-006); the game owns every state.
 - **mod id** — validated identity (`ModId`, parsed once at the manifest
@@ -43,8 +46,8 @@ Names for the seams. Use these terms exactly; do not invent synonyms.
   status, C-ABI/event strings, logs).
 - **mod source** — origin (`ModSource`: directory or package), distinct from manifest identity/content; a package cache path is only an effective location.
 - **TTMod VM** — the scripting VM TTMod owns and destroys (doc §2, §71).
-  Never the game's. Lua today; the same six-operation `ScriptVm` contract is
-  what a Luau backend implements later.
+  Never the game's. Lua 5.4 and Luau backends behind the same
+  ScriptVm contract (ADR-010).
 - **Game Lua** — Lua states the game creates and owns. We observe them
   (state registry) and never close one.
 - **value** — the only thing that crosses a VM boundary (`Value`). No

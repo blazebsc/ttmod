@@ -34,13 +34,27 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   manifests declare their plugin, lua.md ABI v7 note; tag push
   publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
-  native tests green (41/41), win32 gate green.
+  native tests green (42/42), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
   resource overrides, in-game Mods menu (list → details → config rows,
   paging, profiles, update check), config-driven label tinting,
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-27 docs/CLI follow-up
+
+- `ttmod new --kind content`: help/usage/error now list `content` (the
+  template kind already worked but was undocumented in the CLI);
+  quickstart says five starters and describes the content pack kind.
+- `CONTEXT.md`: runtime/permission/TTMod-VM glossary entries refreshed
+  to shipped reality (Lua+Luau VMs ADR-010; permissions enforced for
+  gated `ttmod.*` calls, not native confinement); ADR-005 header/
+  index annotated as closed by ADR-010.
+- Tests: new `tests/cli/test_cli_check.py` (CTest `cli_check`, case 42)
+  covering legacy root `plugin.dll` accept/reject/arch, declared
+  plugin missing, no-op warning, `--kind content` scaffold + bad kind.
+  Suite 42/42; win32 gate green.
 
 ## 2026-12-27 post-release audit cleanup (0.17.3)
 
