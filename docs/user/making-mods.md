@@ -122,8 +122,13 @@ see the settings section below), `ttmod.mods.list()` / `mods.get(id)`, and
 `"game.read"`), `ttmod.game.on_script(name, lua_source)` (run game-Lua
 when the named game script loads; needs `"game.lua"`),
 `ttmod.ui.queue(chunk)` (run Lua on the game's own states; needs
-`"game.lua"`), `ttmod.apis.get(id)` / `apis.list()` (declared native
-API versions; needs `"mods.read"`), and `ttmod.fs.read(rel)` /
+`"game.lua"`), `ttmod.events.on("script_loaded", fn)` /
+`ttmod.scheduler.after(seconds, fn)` / `every` / `ttmod.input.bind("f6", fn)`
+(callbacks + cancel via off/cancel/unbind; run on the script pump thread),
+`ttmod.game.get(key)` / `set(key, value)` (shared values also exposed to
+game Lua hooks as `ttmod_kv_get/set`), `ttmod.apis.get(id)` / `apis.list()`
+(declared native API versions; needs `"mods.read"`), and
+`ttmod.fs.read(rel)` /
 `fs.write(rel, data)` (files inside your own mod folder; needs
 `"filesystem.read"` / `"filesystem.write"`) — `mods.*` needs
 `"permissions": ["mods.read"]` in your manifest, else the call fails

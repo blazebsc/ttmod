@@ -45,6 +45,21 @@
 ---@class TTModGame
 ---@field state fun(): TTModGameState
 ---@field on_script fun(script: string, source: string): boolean
+---@field get fun(key: string): string|nil
+---@field set fun(key: string, value: string|number|boolean|nil): boolean
+
+---@class TTModEvents
+---@field on fun(event: string, fn: fun(script: string)): integer
+---@field off fun(token: integer): boolean
+
+---@class TTModScheduler
+---@field after fun(seconds: number, fn: fun()): integer
+---@field every fun(seconds: number, fn: fun()): integer
+---@field cancel fun(token: integer): boolean
+
+---@class TTModInput
+---@field bind fun(key: string, fn: fun()): integer
+---@field unbind fun(token: integer): boolean
 
 ---@class TTModApis
 ---@field get fun(id: string): table<string, string>|nil
@@ -66,6 +81,9 @@
 ---@field config TTModConfig
 ---@field mods TTModMods
 ---@field game TTModGame
+---@field events TTModEvents
+---@field scheduler TTModScheduler
+---@field input TTModInput
 ---@field apis TTModApis
 ---@field ui TTModUi
 ---@field fs TTModFs

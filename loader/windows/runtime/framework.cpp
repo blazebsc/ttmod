@@ -27,6 +27,7 @@
 #include "script/lua/lua_vm.hpp"
 #include "script/luau/luau_vm.hpp"
 #include "ttmod/script_hooks.hpp"
+#include "script_runtime.hpp"
 #include "ttmod/modconfig.hpp"
 #include "ttmod/validate.hpp"
 #include <filesystem>
@@ -1000,6 +1001,96 @@ static ttmod::Result<ttmod::Value> script_apis_list(ttmod::CallCtx&) {
     }
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(root));
 }
+// ttmod.events.on("script_loaded", fn): callback receives the lowercase
+// script basename on the script pump thread. Returns a cancellation token.
+static ttmod::Result<ttmod::Value> script_events_on(ttmod::CallCtx& c) {
+    std::string ev = c.arg_str(0);
+    auto cb = c.take_callback(1);
+    if (!cb.ok()) return ttmod::Result<ttmod::Value>::fail(cb.error());
+    ttmod::ScriptVm* vm = c.callback_vm();
+    if (!vm) return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"events", "on", ttmod::errcat::kIO, "no script VM"});
+    int tok = ttmod_win::script_runtime_events_on(ev, vm, cb.value());
+    if (tok <= 0)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"events", "on", ttmod::errcat::kType, "unknown event (supported: script_loaded)"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
+}
+// ttmod.events.off(token) / scheduler.cancel(token) / input.unbind(token).
+static ttmod::Result<ttmod::Value> script_cancel_token(ttmod::CallCtx& c) {
+    int tok = (int)c.arg_num(0, 0);
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(ttmod_win::script_runtime_cancel(tok)));
+}
+static ttmod::Result<ttmod::Value> script_schedule(ttmod::CallCtx& c, bool repeat, const char* name) {
+    double sec = c.arg_num(0, 0);
+    auto cb = c.take_callback(1);
+    if (!cb.ok()) return ttmod::Result<ttmod::Value>::fail(cb.error());
+    ttmod::ScriptVm* vm = c.callback_vm();
+    if (!vm)
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"scheduler", name, ttmod::errcat::kIO, "no script VM"});
+    if (!(sec > 0.0))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"scheduler", name, ttmod::errcat::kRange, "seconds must be > 0"});
+    int tok = ttmod_win::script_runtime_timer(sec, repeat, vm, cb.value());
+    if (tok <= 0)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"scheduler", name, ttmod::errcat::kRange, "cannot schedule timer"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
+}
+static ttmod::Result<ttmod::Value> script_scheduler_after(ttmod::CallCtx& c) {
+    return script_schedule(c, false, "after");
+}
+static ttmod::Result<ttmod::Value> script_scheduler_every(ttmod::CallCtx& c) {
+    return script_schedule(c, true, "every");
+}
+// ttmod.input.bind("f6", fn): fires on key-down transitions (Win32 VK names:
+// f1..f12, a..z, 0..9, space, enter, esc, tab, shift, ctrl, alt, arrows...).
+static ttmod::Result<ttmod::Value> script_input_bind(ttmod::CallCtx& c) {
+    std::string key = c.arg_str(0);
+    auto cb = c.take_callback(1);
+    if (!cb.ok()) return ttmod::Result<ttmod::Value>::fail(cb.error());
+    ttmod::ScriptVm* vm = c.callback_vm();
+    if (!vm)
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"input", "bind", ttmod::errcat::kIO, "no script VM"});
+    int tok = ttmod_win::script_runtime_input_bind(key, vm, cb.value());
+    if (tok <= 0)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"input", "bind", ttmod::errcat::kType,
+                         "unknown key name (f1..f12, a..z, 0..9, space, enter, esc, tab, shift, ctrl, alt, arrows)"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
+}
+// ttmod.game.get(key) / ttmod.game.set(key, value): shared gameplay values
+// crossed between TTMod Lua/Luau and game Lua hooks (ttmod_kv_get/set).
+static ttmod::Result<ttmod::Value> script_game_get(ttmod::CallCtx& c) {
+    std::string key = c.arg_str(0);
+    if (key.empty())
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"game", "get", ttmod::errcat::kType, "empty key"});
+    std::string val;
+    if (!ttmod_win::script_runtime_game_get(key, &val)) return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::string(val));
+}
+static ttmod::Result<ttmod::Value> script_game_set(ttmod::CallCtx& c) {
+    std::string key = c.arg_str(0);
+    if (key.empty())
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"game", "set", ttmod::errcat::kType, "empty key"});
+    const ttmod::Value* v = c.arg(1);
+    std::string s;
+    if (!v || v->is_nil()) {
+        s = "";
+    } else if (v->kind() == ttmod::Value::Kind::String) {
+        s = v->as_string();
+    } else if (v->kind() == ttmod::Value::Kind::Bool) {
+        s = v->as_bool() ? "1" : "0";
+    } else if (v->kind() == ttmod::Value::Kind::Number) {
+        char b[64];
+        snprintf(b, sizeof b, "%.17g", v->as_number());
+        s = b;
+    } else {
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"game", "set", ttmod::errcat::kType, "value must be string, number, boolean, or nil"});
+    }
+    ttmod_win::script_runtime_game_set(key, s);
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
+}
 static const ttmod::BindingDesc kScriptBindings[] = {
     {"log", "info", &script_log_info, 1, 1},
     {"log", "warn", &script_log_warn, 1, 1},
@@ -1012,6 +1103,15 @@ static const ttmod::BindingDesc kScriptBindings[] = {
     {"config", "set", &script_config_set, 2, 2},
     {"game", "state", &script_game_state, 0, 0},
     {"game", "on_script", &script_game_on_script, 2, 2},
+    {"game", "get", &script_game_get, 1, 1},
+    {"game", "set", &script_game_set, 2, 2},
+    {"events", "on", &script_events_on, 2, 2},
+    {"events", "off", &script_cancel_token, 1, 1},
+    {"scheduler", "after", &script_scheduler_after, 2, 2},
+    {"scheduler", "every", &script_scheduler_every, 2, 2},
+    {"scheduler", "cancel", &script_cancel_token, 1, 1},
+    {"input", "bind", &script_input_bind, 2, 2},
+    {"input", "unbind", &script_cancel_token, 1, 1},
     {"ui", "queue", &script_ui_queue, 1, 1},
     {"apis", "get", &script_apis_get, 1, 1},
     {"apis", "list", &script_apis_list, 0, 0},
@@ -1111,6 +1211,7 @@ static DWORD WINAPI InitThread(LPVOID self) {
     ttmod_win::mods_store_script_warnings(script_status);
     init_menu(ctx, owner);
     start_update_check(ctx);
+    ttmod_win::script_runtime_start(ctx.logpath.c_str());
 
     return 0;
 }

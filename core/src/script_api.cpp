@@ -47,6 +47,16 @@ double CallCtx::arg_num(size_t i, double def) const {
     return v ? v->as_number(def) : def;
 }
 
+Result<CallbackRef> CallCtx::take_callback(size_t i) const {
+    if (!callbacks) return Result<CallbackRef>::fail(Error{"callback", "", errcat::kType, "no callback receiver"});
+    if (i >= nargs) return Result<CallbackRef>::fail(Error{"callback", "", errcat::kRange, "argument out of range"});
+    return callbacks->retain_arg(i);
+}
+
+ScriptVm* CallCtx::callback_vm() const {
+    return callbacks ? callbacks->vm() : nullptr;
+}
+
 Result<uint32_t> ScriptApiRegistry::register_fn(const ApiOwner& owner, ApiKey key, NativeFn fn, uint32_t since_api,
                                                 int min_args, int max_args) {
     if (!key.valid()) return Result<uint32_t>::fail(Error{"register-api", key.dotted(), errcat::kType, "invalid key"});
@@ -123,7 +133,8 @@ std::vector<ApiKey> ScriptApiRegistry::keys() const {
     return out; // std::map => already sorted, so this is deterministic
 }
 
-Result<Value> ScriptApiRegistry::invoke(uint32_t token, const Value* args, size_t nargs, const ApiOwner* caller) const {
+Result<Value> ScriptApiRegistry::invoke(uint32_t token, const Value* args, size_t nargs, const ApiOwner* caller,
+                                        CallbackReceiver* callbacks) const {
     ApiEntry entry;
     uint32_t api_version = 0;
     {
@@ -146,6 +157,7 @@ Result<Value> ScriptApiRegistry::invoke(uint32_t token, const Value* args, size_
     ctx.nargs = nargs;
     ctx.api_version = api_version;
     ctx.caller = caller;
+    ctx.callbacks = callbacks;
     // A plugin NativeFn that unwinds is a plugin bug. Core has no exceptions,
     // so it is contained here at the boundary rather than crossing it.
     try {

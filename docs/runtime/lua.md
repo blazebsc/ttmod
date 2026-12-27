@@ -167,7 +167,19 @@ writes are invisible to other mods, `ttmod.*` is shared.
   run when the named game script loads (after `LoadResource`, globals
   defined; `name` is the lowercase basename like `"menu_main.lua"`).
   Same `game.lua` gate; sugar over `TTMOD_SCRIPT_HOOKS` below;
-  `ttmod.apis.get(id)` / `ttmod.apis.list()` → declared native API
+  `ttmod.events.on("script_loaded", fn)` → callback gets the lowercase
+  script basename whenever any game `.lua` script loads; returns a token
+  for `ttmod.events.off(token)`; `ttmod.scheduler.after(seconds, fn)` /
+  `every(seconds, fn)` → timer callbacks (token for
+  `ttmod.scheduler.cancel(token)`); `ttmod.input.bind(key, fn)` → hotkey
+  on key-down (`f1`..`f12`, `a`..`z`, `0`..`9`, `space`, `enter`, `esc`,
+  `tab`, `shift`, `ctrl`, `alt`, arrows; token for
+  `ttmod.input.unbind(token)`); `ttmod.game.get(key)` /
+  `ttmod.game.set(key, value)` → shared game values (strings; numbers/
+  booleans stored as text) also readable/writable from game Lua hooks as
+  `ttmod_kv_get("key")` / `ttmod_kv_set("key", "value")`;
+  callbacks run on the script pump thread (not the game thread; never
+  block); `ttmod.apis.get(id)` / `ttmod.apis.list()` → declared native API
   versions per installed mod (`name -> version`; get returns nil for an
   unknown id, list includes mods with at least one declared API) - **gated**
   on `"mods.read"`;

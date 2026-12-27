@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.6 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.7 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -246,7 +246,7 @@ if(TTMOD_BUILD_WIN_RUNTIME)
     third_party/minhook/src/hde/hde32.c
     third_party/minhook/src/hde/hde64.c)
   target_include_directories(minhook PUBLIC third_party/minhook/include)
-  add_library(ttmod_framework SHARED loader/windows/runtime/framework.cpp loader/windows/hooks/hooks.cpp loader/windows/plugins/plugins.cpp loader/windows/runtime/mods.cpp loader/windows/runtime/events.cpp loader/windows/lua/lua_bridge.cpp loader/windows/menu/menu_bridge.cpp ${TTMOD_CORE_SRCS})
+  add_library(ttmod_framework SHARED loader/windows/runtime/framework.cpp loader/windows/runtime/script_runtime.cpp loader/windows/hooks/hooks.cpp loader/windows/plugins/plugins.cpp loader/windows/runtime/mods.cpp loader/windows/runtime/events.cpp loader/windows/lua/lua_bridge.cpp loader/windows/menu/menu_bridge.cpp ${TTMOD_CORE_SRCS})
 ttmod_apply_warnings(ttmod_framework)
 ttmod_apply_sanitizers(ttmod_framework)
   target_include_directories(ttmod_framework PUBLIC core/include)

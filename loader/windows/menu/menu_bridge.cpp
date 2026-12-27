@@ -20,6 +20,7 @@
 #include "ttmod/plugin_api.h"
 #include <nlohmann/json.hpp>
 #include "ttmod/uiqueue.hpp"
+#include "script_runtime.hpp"
 #include "lua_abi.hpp"
 #include "lua_bridge.hpp"
 #include "menu_bridge.hpp"
@@ -350,6 +351,53 @@ bool menumods_palette_open() {
     return g_palette_open != 0;
 }
 
+// Shared game-value bridge for game Lua hooks: ttmod_kv_get("key") returns
+// the string set by ttmod.game.set (or by another hook via ttmod_kv_set);
+// missing keys return nil (0 results from a C function). Values are stored in
+// the script runtime manager, readable from TTMod Lua/Luau too.
+static std::string lua_quote(const std::string& s) {
+    std::string o = "\"";
+    for (unsigned char c : s) {
+        if (c == '\\' || c == '"') {
+            o += '\\';
+            o += (char)c;
+        } else if (c == '\n') {
+            o += "\\n";
+        } else if (c == '\r') {
+            o += "\\r";
+        } else if (c == '\t') {
+            o += "\\t";
+        } else if (c < 0x20 || c == 0x7f) {
+            char b[8];
+            snprintf(b, sizeof b, "\\%03u", (unsigned)c);
+            o += b;
+        } else {
+            o += (char)c;
+        }
+    }
+    o += "\"";
+    return o;
+}
+
+static int __cdecl fn_kv_get(lua_State* L) {
+    const char* key = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    if (!key || !g_loadstring || !g_pcallk) return 0;
+    std::string val;
+    if (!ttmod_win::script_runtime_game_get(key, &val)) return 0; // no result => nil
+    std::string src = "return " + lua_quote(val);
+    if (g_loadstring(L, src.c_str()) != 0) return 0;
+    if (g_pcallk(L, 0, 1, 0, 0, nullptr) != 0) return 0;
+    return 1;
+}
+
+static int __cdecl fn_kv_set(lua_State* L) {
+    const char* key = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    const char* val = g_tolstring ? g_tolstring(L, 2, nullptr) : nullptr;
+    if (!key || !key[0] || !val) return 0;
+    ttmod_win::script_runtime_game_set(key, val);
+    return 0;
+}
+
 static void reg_fn(lua_State* L, LuaPushCClosureFn pushcclosure, LuaSetglobalFn setglobal, lua_CFunction fn,
                    const char* name) {
     if (!pushcclosure || !setglobal) return;
@@ -404,6 +452,8 @@ void menumods_register(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pca
     reg_fn(L, pushcclosure, setglobal, fn_apply_profile, "ttmod_menu_apply_profile");
     reg_fn(L, pushcclosure, setglobal, fn_log, "ttmod_menu_log");
     reg_fn(L, pushcclosure, setglobal, fn_palette, "ttmod_menu_palette");
+    reg_fn(L, pushcclosure, setglobal, fn_kv_get, "ttmod_kv_get");
+    reg_fn(L, pushcclosure, setglobal, fn_kv_set, "ttmod_kv_set");
     // Replay plugin chunks ON THE MENU STATE. The LoadResource drain already ran
     // them, but on the engine state (_engine.lua et al) - a different lua_State.
     // Globals a plugin sets (TTMOD_ACCENT, ...) therefore never reach the state

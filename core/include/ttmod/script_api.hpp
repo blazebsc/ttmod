@@ -81,6 +81,28 @@ struct ApiOwner {
     }
 };
 
+// Host-side handle to a script function argument retained during a binding
+// call. Opaque (slot index into the owning VM registry); valid until released.
+struct CallbackRef {
+    uint32_t slot = 0; // 0 = none
+    [[nodiscard]] bool valid() const noexcept {
+        return slot != 0;
+    }
+};
+
+class ScriptVm;
+
+// Supplied by a VM while a binding runs, so a NativeFn can turn a function
+// argument into a host-retained callback without exposing VM internals.
+class CallbackReceiver {
+  public:
+    virtual ~CallbackReceiver() = default;
+    [[nodiscard]] virtual ScriptVm* vm() = 0;
+    // Retain argument `index` (0-based) as a callable; fails if it is not a
+    // function or the VM has no room.
+    virtual Result<CallbackRef> retain_arg(size_t index) = 0;
+};
+
 // Everything a binding may touch. Deliberately small: a binding's only powers
 // are "read my arguments" and "reach the host".
 struct CallCtx {
@@ -89,10 +111,16 @@ struct CallCtx {
     uint32_t api_version = 0; // kApiVersion at call time (plugin_api.h convention)
     const ApiOwner* caller = nullptr;
     class ScriptHost* host = nullptr;
+    CallbackReceiver* callbacks = nullptr; // set by the VM trampoline
 
     [[nodiscard]] const Value* arg(size_t i) const noexcept;
     [[nodiscard]] std::string arg_str(size_t i) const;
     [[nodiscard]] double arg_num(size_t i, double def = 0) const;
+    // Turn a function argument into a host-retained callback. The VM's
+    // callback receiver does the retaining; error when the argument is not a
+    // function or no VM receiver is present (e.g. direct registry tests).
+    Result<CallbackRef> take_callback(size_t index) const;
+    [[nodiscard]] ScriptVm* callback_vm() const;
 };
 
 using NativeFn = std::function<Result<Value>(CallCtx&)>;
@@ -129,7 +157,8 @@ class ScriptApiRegistry {
     // Called by the VM trampoline. Arity-checked and never throws: a plugin
     // NativeFn that unwinds is a plugin bug and must not cross the boundary,
     // so it is caught here and reported as a structured error.
-    Result<Value> invoke(uint32_t token, const Value* args, size_t nargs, const ApiOwner* caller) const;
+    Result<Value> invoke(uint32_t token, const Value* args, size_t nargs, const ApiOwner* caller,
+                         CallbackReceiver* callbacks = nullptr) const;
 
     [[nodiscard]] size_t size() const;
 

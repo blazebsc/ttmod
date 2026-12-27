@@ -20,6 +20,7 @@
 #include "ttmod/mcsm1_addrs.hpp"
 #include "ttmod/uiqueue.hpp"
 #include "ttmod/script_hooks.hpp"
+#include "script_runtime.hpp"
 #include "lua_abi.hpp"
 #include "lua_bridge.hpp"
 #include "menu_bridge.hpp"
@@ -286,6 +287,7 @@ static int __cdecl hook_loadresource(lua_State* L, char* filename) {
             if (!hook_chunk.empty())
                 bridge_run_chunk(L, g_fnLoadstring, g_fnPcallk, g_fnGettop, g_fnSetglobal, g_fnTolstring, "script-hook",
                                  hook_chunk.c_str());
+            ttmod_win::script_runtime_notify_script_loaded(key);
         }
     }
     // One-shot unpacked-image dump, at the moment the menu UI code is

@@ -29,9 +29,9 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.6** (2026-12-28; archive writer extracted to core
-  `ttarch_write` shared with auto-import, CLI `ttmod archive replace`;
-  tag push publishes through `.github/workflows/release.yml`),
+- Version **0.17.7** (2026-12-28; script callbacks + events/timers/input,
+  shared game values across TTMod Lua and game Lua hooks; tag push
+  publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +40,28 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-28 script callbacks, events/timers/input, shared game values (0.17.7)
+
+- VM callback arguments: `CallCtx::take_callback(i)` + `CallbackReceiver`
+  in script_api; Lua and Luau trampolines retain function args into their
+  registry and pass the receiver so bindings can store/call callbacks.
+- New Lua/Luau bindings: `ttmod.events.on/off` (`script_loaded` with
+  lowercase basename arg), `ttmod.scheduler.after/every/cancel`,
+  `ttmod.input.bind/unbind` (Win32 key polling), `ttmod.game.get/set`.
+- `loader/windows/runtime/script_runtime.cpp`: detached pump thread started
+  after entrypoints; dispatches events, timers, key-down edges; logs
+  callback errors; shared value map also exposed to game Lua hooks as
+  `ttmod_kv_get` / `ttmod_kv_set` (registered in menu_bridge alongside
+  `ttmod_menu_log`).
+- Verified live in a headless run: `after fired`, `every fired 1`,
+  `every fires 2 then cancels`, `event saw _resdesc_50_boot.lua`, input
+  bind token, and cross-runtime value `from_game=seen:hello` (game Lua
+  read `from_lua` via ttmod_kv_get and wrote `from_game`; Lua callback
+  read it via ttmod.game.get). Lua + Luau VM unit tests cover callback
+  argument retention; suite 43/43; win32 gate green.
+- Stub `templates/_shared/ttmod.d.lua`, lua.md, making-mods.md,
+  api-policy.md updated.
 
 ## 2026-12-28 archive writer + CLI replace (0.17.6)
 

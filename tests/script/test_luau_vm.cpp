@@ -299,6 +299,29 @@ int main() {
         assert(!vm->call(CallbackRef{999}, nullptr, 0).ok()); // never retained
         vm->release(CallbackRef{1});                          // no-op, must not crash
     }
+    // Callback argument support mirrors the Lua backend (events/timers/input).
+    {
+        static CallbackRef held;
+        auto tok = api.register_fn(
+            ApiOwner{}, ApiKey{"cbhold", "hold"},
+            [](CallCtx& ctx) -> Result<Value> {
+                auto cb = ctx.take_callback(0);
+                if (!cb.ok()) return Result<Value>::fail(cb.error());
+                held = cb.value();
+                return Result<Value>::ok(Value::boolean(true));
+            },
+            (uint32_t)kApiVersion, 1, 1);
+        assert(tok.ok());
+        assert(vm->install_api(tok.value(), ApiKey{"cbhold", "hold"}, (uint32_t)kApiVersion).ok());
+        auto r = vm->run_chunk("return ttmod.cbhold.hold(function(a, b) return a + b end)", "cb.luau", Value::nil());
+        assert(r.ok() && r.value().as_bool());
+        assert(held.valid());
+        Value args[2] = {Value::number(2), Value::number(3)};
+        auto c = vm->call(held, args, 2);
+        assert(c.ok() && c.value().as_number() == 5.0);
+        vm->release(held);
+        assert(!vm->call(held, args, 2).ok());
+    }
 
     std::puts("luau_backend: all asserts passed");
     return 0;

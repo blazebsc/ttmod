@@ -355,6 +355,30 @@ int main() {
         assert(!vm->call(CallbackRef{999}, nullptr, 0).ok()); // never retained
         vm->release(CallbackRef{1});                          // no-op, must not crash
     }
+    // A binding can turn a function argument into a host-retained callback
+    // (the path ttmod.events.on / scheduler.after / input.bind use).
+    {
+        static CallbackRef held;
+        auto tok = api.register_fn(
+            ApiOwner{}, ApiKey{"cbhold", "hold"},
+            [](CallCtx& ctx) -> Result<Value> {
+                auto cb = ctx.take_callback(0);
+                if (!cb.ok()) return Result<Value>::fail(cb.error());
+                held = cb.value();
+                return Result<Value>::ok(Value::boolean(true));
+            },
+            (uint32_t)kApiVersion, 1, 1);
+        assert(tok.ok());
+        assert(vm->install_api(tok.value(), ApiKey{"cbhold", "hold"}, (uint32_t)kApiVersion).ok());
+        auto r = vm->run_chunk("return ttmod.cbhold.hold(function(a, b) return a + b end)", "cb.lua", Value::nil());
+        assert(r.ok() && r.value().as_bool());
+        assert(held.valid());
+        Value args[2] = {Value::number(2), Value::number(3)};
+        auto c = vm->call(held, args, 2);
+        assert(c.ok() && c.value().as_number() == 5.0);
+        vm->release(held);
+        assert(!vm->call(held, args, 2).ok());
+    }
 
     // ---- native plugin bindings (PR 34) --------------------------------
     // A plugin C callback registered through the shared registry lands in

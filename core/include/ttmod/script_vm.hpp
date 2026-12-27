@@ -36,16 +36,7 @@ enum class ScriptBackendKind {
 };
 const char* to_string(ScriptBackendKind k);
 
-// Host-side reference to a function that lives inside a VM. Opaque to scripts
-// in the sense that matters: it is not a VM handle, it means nothing in any
-// other VM, and it is invalid after release().
-struct CallbackRef {
-    uint32_t slot = 0; // 0 = none
-    [[nodiscard]] bool valid() const noexcept {
-        return slot != 0;
-    }
-};
-
+// CallbackRef lives in script_api.hpp (callbacks are CallCtx-scoped too).
 // Host-side reference to a per-mod environment table. One VM, one table
 // per mod (roadmap PR 17): writes land in the mod's own table, reads fall
 // through to the shared globals, so mods share ttmod.* services without

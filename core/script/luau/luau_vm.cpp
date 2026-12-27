@@ -56,10 +56,11 @@ class LuauVm final : public ScriptVm {
         }
         budget_ = opt_.instruction_budget;
         mem_budget_ = opt_.memory_budget_mb;
+        // Always identify the owner (dispatch() uses this for callback args).
+        lua_callbacks(L_)->userdata = this;
         // Interrupt cadence: the instruction budget, or a plain memory-check
         // cadence when only the memory cap is set (budget 0 = unchecked).
         if (budget_ > 0 || mem_budget_ > 0) {
-            lua_callbacks(L_)->userdata = this;
             lua_callbacks(L_)->interrupt = &LuauVm::interrupt;
         }
         return Result<void>::success();
@@ -267,6 +268,31 @@ class LuauVm final : public ScriptVm {
     // would leak. So this function RETURNS, its locals are destroyed normally,
     // and only then does the caller raise - and the caller owns nothing but a
     // char array and an int, which a longjmp cannot leak.
+    // Retain a function argument directly from the live C-call stack (1-based
+    // index). DIVERGENCE: lua_ref does not pop -> pop the pushed copy.
+    Result<CallbackRef> retain_stack_arg(lua_State* L, int idx) {
+        reset_budget();
+        if (lua_type(L, idx) != LUA_TFUNCTION)
+            return Result<CallbackRef>::fail(Error{"callback", "", errcat::kType, "argument is not a function"});
+        lua_pushvalue(L, idx);
+        int ref = lua_ref(L, -1);
+        lua_pop(L, 1);
+        callbacks_[next_callback_] = ref;
+        return Result<CallbackRef>::ok(CallbackRef{next_callback_++});
+    }
+
+    struct StackCallbacks final : CallbackReceiver {
+        LuauVm* owner;
+        lua_State* L;
+        StackCallbacks(LuauVm* o, lua_State* l) : owner(o), L(l) {}
+        ScriptVm* vm() override {
+            return owner;
+        }
+        Result<CallbackRef> retain_arg(size_t index) override {
+            return owner->retain_stack_arg(L, (int)index + 1);
+        }
+    };
+
     static int dispatch(lua_State* L, uint32_t token, char* out, size_t out_len) {
         auto fail = [&](std::string_view why) {
             size_t n = why.size() < out_len - 1 ? why.size() : out_len - 1;
@@ -283,7 +309,10 @@ class LuauVm final : public ScriptVm {
         CallCtx ctx;
         ctx.args = args.data();
         ctx.nargs = args.size();
-        Result<Value> r = bound_api_registry().invoke(token, ctx.args, ctx.nargs, nullptr);
+        LuauVm* self = (LuauVm*)lua_callbacks(L)->userdata;
+        StackCallbacks cbs(self, L);
+        ctx.callbacks = self ? &cbs : nullptr;
+        Result<Value> r = bound_api_registry().invoke(token, ctx.args, ctx.nargs, nullptr, self ? &cbs : nullptr);
         if (!r.ok()) {
             // Copy out and let the Result die here, before the caller longjmps.
             return fail(r.error().message);

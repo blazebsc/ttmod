@@ -40,6 +40,7 @@ class LuaVm final : public ScriptVm {
     Result<void> create() {
         L_ = luaL_newstate();
         if (!L_) return Result<void>::fail(Error{"lua-vm", "", errcat::kIO, "cannot create Lua state"});
+        *static_cast<LuaVm**>(lua_getextraspace(L_)) = this; // dispatch() finds the owner
         // The standard library, minus the modules a mod script has no business
         // using inside a game process. TTMod does its own module loading, so
         // package/require would be both redundant and an escape hatch.
@@ -260,6 +261,31 @@ class LuaVm final : public ScriptVm {
     // would leak. So this function RETURNS, its locals are destroyed normally,
     // and only then does the caller raise - and the caller owns nothing but a
     // char array and an int, which a longjmp cannot leak.
+    // Retain a function argument directly from the live C-call stack (index
+    // is 1-based Lua stack index). Used by StackCallbacks during a binding
+    // call: function args are not Values, they are kept in the VM registry.
+    Result<CallbackRef> retain_stack_arg(lua_State* L, int idx) {
+        reset_budget();
+        if (lua_type(L, idx) != LUA_TFUNCTION)
+            return Result<CallbackRef>::fail(Error{"callback", "", errcat::kType, "argument is not a function"});
+        lua_pushvalue(L, idx);
+        int ref = luaL_ref(L, LUA_REGISTRYINDEX);
+        callbacks_[next_callback_] = ref;
+        return Result<CallbackRef>::ok(CallbackRef{next_callback_++});
+    }
+
+    struct StackCallbacks final : CallbackReceiver {
+        LuaVm* owner;
+        lua_State* L;
+        StackCallbacks(LuaVm* o, lua_State* l) : owner(o), L(l) {}
+        ScriptVm* vm() override {
+            return owner;
+        }
+        Result<CallbackRef> retain_arg(size_t index) override {
+            return owner->retain_stack_arg(L, (int)index + 1);
+        }
+    };
+
     static int dispatch(lua_State* L, uint32_t token, char* out, size_t out_len) {
         auto fail = [&](std::string_view why) {
             size_t n = why.size() < out_len - 1 ? why.size() : out_len - 1;
@@ -276,7 +302,10 @@ class LuaVm final : public ScriptVm {
         CallCtx ctx;
         ctx.args = args.data();
         ctx.nargs = args.size();
-        Result<Value> r = registry().invoke(token, ctx.args, ctx.nargs, nullptr);
+        LuaVm* self = *static_cast<LuaVm**>(lua_getextraspace(L));
+        StackCallbacks cbs(self, L);
+        ctx.callbacks = self ? &cbs : nullptr;
+        Result<Value> r = registry().invoke(token, ctx.args, ctx.nargs, nullptr, self ? &cbs : nullptr);
         if (!r.ok()) {
             // Copy out and let the Result die here, before the caller longjmps.
             return fail(r.error().message);
