@@ -78,6 +78,49 @@ plainly:
 - Treat mod game.lua as fully trusted code (same as the engine's own
   scripts); there is no sandbox on this path by design.
 
+### Script-load hooks (`TTMOD_SCRIPT_HOOKS`)
+
+`game.lua` runs at the first script load of each Lua world, BEFORE scripts
+such as `Menu_Main.lua` define their globals — a wrappable function like
+`Menu_Main_Play` does not exist yet at entry time. To act once a specific
+game script has loaded (its globals now exist), register a callback in the
+plain Lua table `TTMOD_SCRIPT_HOOKS`, keyed by the script's **lowercase
+basename** (e.g. `"menu_main.lua"`, `"menu.lua"`, `"_engine.lua"`):
+
+```lua
+TTMOD_SCRIPT_HOOKS = TTMOD_SCRIPT_HOOKS or {}
+local hooks = TTMOD_SCRIPT_HOOKS["menu_main.lua"] or {}
+hooks[#hooks + 1] = function()
+    if _TTMOD_MYMOD_ARMED then return end
+    _TTMOD_MYMOD_ARMED = true
+    local orig = Menu_Main_Play
+    Menu_Main_Play = function(...)
+        if ttmod_menu_log then ttmod_menu_log("mymod: Play clicked") end
+        return orig(...)
+    end
+end
+TTMOD_SCRIPT_HOOKS["menu_main.lua"] = hooks
+```
+
+- The loader dispatches after `ScriptManager::LoadResource` returns on that
+  state (script's globals are defined), on the game thread, in numeric
+  order, through the bridge's balanced-stack pcall runner.
+- Per-state table: each Lua world has its own `TTMOD_SCRIPT_HOOKS`; game.lua's
+  once-per-state entry registers it for that state. Keys are case-sensitive
+  lowercase basenames (C++ normalizes the engine path).
+- Callback errors log `lua: script-hook chunk ... err=...` in `ttmod.log`.
+  Inside a callback, wrap risky engine calls in `pcall`/`xpcall` when the
+  state provides them; states are bare (no `ipairs`, `type`, `table`,
+  `tostring`). If `pcall` is absent a throwing callback aborts the remaining
+  callbacks for that script on that state.
+- No arguments/return value. Hooks are read-only from the framework's view;
+  what you mutate (globals, functions) is your mod's responsibility.
+- Working examples: `examples/menu-watch/game.lua` (wraps `Menu_Main`) and
+  `examples/play-logger/game.lua` (wraps `Menu_Main_Play`).
+- Debug: `TTMOD_SCRIPT_HOOK_LOG=1` env var logs `lua: script-hook
+  key=<basename>` for every dispatched game script (off by default; useful
+  for finding the key you need).
+
 ## TTMod Lua mods (PR 30 wiring — the recommended scripting path)
 
 A mod whose manifest declares the `lua` runtime with an

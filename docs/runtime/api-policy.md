@@ -34,7 +34,8 @@ implementation detail.
   `manifest.json`), resolver semantics (priority/conflict/scope), plugin
   load/init contract, load-phase order (above), log locations (`logs/`).
 - EXPERIMENTAL: event payload details (new fields may append), `ttmod_state`
-  shape (counters stable; new fields may append), cache internals.
+  shape (counters stable; new fields may append), cache internals,
+  `TTMOD_SCRIPT_HOOKS` script-load hook convention (telltale-lua).
 - INTERNAL: IAT/detour mechanics, unpack timing, RVA tables, exit-dump format.
 
 ## Rules

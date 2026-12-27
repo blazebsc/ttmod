@@ -19,6 +19,7 @@
 #include "ttmod/lua_bridge.hpp"
 #include "ttmod/mcsm1_addrs.hpp"
 #include "ttmod/uiqueue.hpp"
+#include "ttmod/script_hooks.hpp"
 #include "lua_abi.hpp"
 #include "lua_bridge.hpp"
 #include "menu_bridge.hpp"
@@ -268,6 +269,25 @@ static int __cdecl hook_loadresource(lua_State* L, char* filename) {
     // L, so chunks must run here via the bridge, exactly as v0.12.0 did.
     for (const std::string& c : ttmod::uiqueue_take())
         bridge_run_chunk(L, g_fnLoadstring, g_fnPcallk, g_fnGettop, g_fnSetglobal, g_fnTolstring, "plugin", c.c_str());
+    // Game-script hooks (TTMOD_SCRIPT_HOOKS["menu_main.lua"] = {fn,...}):
+    // after the script loaded on this state, its globals exist - dispatch
+    // registered callbacks through the same balanced-stack pcall runner.
+    if (filename && g_fnLoadstring && g_fnPcallk && g_fnGettop) {
+        const std::string key = ttmod::script_hook_key(filename);
+        if (!key.empty()) {
+            static volatile LONG s_hooklog = -1;
+            if (s_hooklog < 0) {
+                char v[8] = {};
+                s_hooklog =
+                    (GetEnvironmentVariableA("TTMOD_SCRIPT_HOOK_LOG", v, sizeof v) > 0 && strcmp(v, "0") != 0) ? 1 : 0;
+            }
+            if (s_hooklog) emit("lua: script-hook key=" + key);
+            const std::string hook_chunk = ttmod::script_hook_dispatch_chunk(key);
+            if (!hook_chunk.empty())
+                bridge_run_chunk(L, g_fnLoadstring, g_fnPcallk, g_fnGettop, g_fnSetglobal, g_fnTolstring, "script-hook",
+                                 hook_chunk.c_str());
+        }
+    }
     // One-shot unpacked-image dump, at the moment the menu UI code is
     // certainly unpacked and about to run.
     if (filename && tail_matches(filename, "Menu.lua")) {

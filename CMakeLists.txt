@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.3 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +57,7 @@ set(TTMOD_CORE_SRCS
   core/src/runtime_owner.cpp
   core/src/uiqueue.cpp
   core/src/theme_color.cpp
+  core/src/script_hooks.cpp
   core/src/validate.cpp
   core/src/version.cpp
 )
@@ -156,6 +157,7 @@ ttmod_add_unit_test(modconfig tests/unit/test_modconfig.cpp)
 
 enable_testing()
 ttmod_add_unit_test(uiqueue tests/unit/test_uiqueue.cpp)
+ttmod_add_unit_test(script_hooks tests/unit/test_script_hooks.cpp)
 ttmod_add_unit_test(themecolor tests/unit/test_themecolor.cpp)
 ttmod_add_unit_test(security tests/security/test_security.cpp)
 ttmod_add_unit_test(runtime tests/unit/test_runtime.cpp)

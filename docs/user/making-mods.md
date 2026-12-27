@@ -184,8 +184,12 @@ rules are strict:
 }
 ```
 
-Working example: `examples/hello-telltale/`.
-Details: `../runtime/lua.md` ("Telltale-lua mods").
+Working example: `examples/hello-telltale/`. For wrapping functions that
+are defined by a later script (e.g. `Menu_Main_Play` from
+`Menu_Main.lua`), register callbacks in `TTMOD_SCRIPT_HOOKS["<lowercase
+script>.lua"]` — see `docs/runtime/lua.md` ("Script-load hooks") and
+`examples/menu-watch` / `examples/play-logger`. Details:
+`../runtime/lua.md` ("Telltale-lua mods").
 
 ## Way 5: native plugin, C DLL (advanced)
 

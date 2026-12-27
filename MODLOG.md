@@ -29,18 +29,38 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.3** (2026-12-27; post-release audit cleanup: tracked
-  stray DLL removed, `ttmod check` legacy `plugin.dll` fix, example
-  manifests declare their plugin, lua.md ABI v7 note; tag push
-  publishes through `.github/workflows/release.yml`),
+- Version **0.17.4** (2026-12-27; script-load hooks `TTMOD_SCRIPT_HOOKS`,
+  fixed menu-watch/play-logger examples, `TTMOD_SCRIPT_HOOK_LOG=1`,
+  test_script_hooks; tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
-  native tests green (42/42), win32 gate green.
+  native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
   resource overrides, in-game Mods menu (list → details → config rows,
   paging, profiles, update check), config-driven label tinting,
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-27 script-load hooks for telltale-lua mods
+
+- `TTMOD_SCRIPT_HOOKS["<lowercase basename>.lua"] = {fn, ...}`: game.lua
+  callbacks fired by the loader after `ScriptManager::LoadResource` returns
+  on that state (script globals now exist), via `bridge_run_chunk` (balanced
+  stack; inner pcall per callback when the state provides `pcall`).
+  Key normalization/dispatch literal in `core/{include/ttmod/,src/}script_hooks.*`;
+  bridge hook in `loader/windows/lua/lua_bridge.cpp`. Debug:
+  `TTMOD_SCRIPT_HOOK_LOG=1` logs `lua: script-hook key=<basename>` per load.
+- Fixes the timing gap behind 228 live `menu-watch: Menu_Main not present on
+  this state` lines: `game.lua` runs before `Menu_Main.lua` defines its
+  functions. `examples/menu-watch` and `examples/play-logger` now register
+  hooks for `menu_main.lua` and wrap `Menu_Main` / `Menu_Main_Play` when the
+  script loads (ttmod check clean; live menu-session confirm pending).
+- Live headless proof with temp `hook.test` mod: callback for
+  `_resdesc_50_boot.lua` fired (`menumods-lua: hooktest: _resdesc_50_boot.lua
+  hook fired`); `TTMOD_SCRIPT_HOOK_LOG=1` logged 266 script keys in one boot.
+  Unit test `script_hooks` added (suite 43/43).
+- Docs: lua.md (script-load hooks + debug flag), making-mods.md Way 4,
+  api-policy.md EXPERIMENTAL tier entry.
 
 ## 2026-12-27 docs/CLI follow-up
 
