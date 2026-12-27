@@ -15,6 +15,7 @@ in a checkout root generates fresh starters from `templates/`).
 | Typed Luau instead of Lua | `hello-luau/`, `luau-typed/` | `hello from Luau` |
 | Run code on the game's own Lua | `hello-telltale/` | game-state log line via `ttmod_menu_log` |
 | Audit installed mods (mods.read + fs.write + config) | `mod-doctor/` | `mod.doctor: Scanned …` + `doctor-report.txt` in the mod folder |
+| Export a shareable mod list (HTML dashboard) | `mod-sheet/` | `mod.sheet: wrote mods.html (N mods, M enabled)` + `mods.html` in the mod folder |
 | Call native code from Lua | `mixed-demo/` | `add binding registered` |
 | Recolour the Mods menu | `menu-theme/` | menu text tinted per `config/menu.theme.json` |
 | Skip the intro screens | `skip-intro/` | straight to main menu (~1 s) |

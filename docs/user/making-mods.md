@@ -22,7 +22,7 @@ All five share one manifest. Minimum that always works:
 ```
 
 `api` is the oldest framework you need (`1` unless you use newer
-features; today newest is `6`). `id` is lowercase-with-dots, unique
+features; today newest is `7`). `id` is lowercase-with-dots, unique
 across all your mods. If two installed mods share an id, **all**
 instances are rejected (logged + shown in the menu as Blocked) —
 rename one of them; there is no silent winner.
@@ -198,8 +198,8 @@ int ttmod_plugin_init(const ttmod_host* host);
 ```
 
 Return 0. Check `host->api_version` before touching newer fields;
-append-only ABI, v6 current (`queue_ui_chunk` for UI chunks,
-`register_api` for script bindings). `host->log` works anytime, any
+append-only ABI, v7 current (`queue_ui_chunk` for UI chunks,
+`register_api` / `register_api2` for script bindings). `host->log` works anytime, any
 thread. Every load logs a WARNING that native code runs wild — that
 is the trust model, stated openly.
 

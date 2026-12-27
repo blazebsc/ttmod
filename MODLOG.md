@@ -29,9 +29,9 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.1** (released, github.com/blazebsc/ttmod tag `v0.17.1`;
-  adds `InitializeASI` shim — framework also loads as an `.asi` under
-  Ultimate ASI Loader and similar, see `docs/user/install.md` §2b),
+- Version **0.17.2** (2026-12-27; tag push publishes through the
+  automatic release workflow `.github/workflows/release.yml`; the
+  mod-sheet/engine-scout fixes are example-level, ABI v7 unchanged),
   plugin ABI **v7**,
   native tests green (41/41), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +40,26 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-27 release automation + example mods
+
+- `.github/workflows/release.yml`: push tag `vX.Y.Z` (matching
+  CMakeLists project version) -> native build/test, win32 cross-build,
+  PE gate, `tools/make_release.sh`, publish GitHub release with the
+  tarball + CLI binaries + templates zip as assets (same names
+  `templates/_shared/ttmodw(.bat)` download).
+- `tools/make_release.sh`: work dir now `${TMPDIR:-/tmp}/ttmod-release-work`
+  (no hardcoded `/tmp/opencode`), script creates
+  `release/TTMod-<ver>-win32.tar.gz` itself, and packages the new
+  `mod-doctor`, `engine-scout`, `mod-sheet` examples.
+- `examples/mod-sheet`: real player-facing Lua mod (mods.read +
+  filesystem.write + config): renders the live ModPlan as a browsable
+  `mods.html` dashboard each launch. Verified live on 0.17.1:
+  `scripts: mod.sheet: wrote mods.html (21 mods, 20 enabled)`.
+- `examples/engine-scout`: fixed bare-sandbox crash (no `ipairs`/`type`/
+  `table` on game Lua states); now logs
+  `menumods-lua: engine.scout: bare state (...)` cleanly.
+- Docs: `docs/user/making-mods.md` ABI v6 -> v7 corrections.
 
 ## 2026-12-16 foreign loose-file auto-import (GameBanana/Nexus zips)
 

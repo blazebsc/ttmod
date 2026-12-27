@@ -1,0 +1,61 @@
+name: Release
+
+# Push a tag `vX.Y.Z` whose version matches CMakeLists.txt `project(ttmod VERSION ...)`
+# to build, test and publish the release with all downloadable assets in one shot.
+# The asset names match what templates/_shared/ttmodw(.bat) downloads.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+
+jobs:
+  release:
+    name: build + publish release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ python3 lua5.1 lua5.2 mingw-w64 binutils
+      - name: Build and test native
+        run: |
+          cmake --preset linux-debug
+          cmake --build --preset linux-debug -j
+          ctest --preset linux-debug --output-on-failure
+      - name: Cross-build win32 runtime
+        run: |
+          cmake --preset win32-mingw
+          cmake --build --preset win32-mingw -j
+      - name: Verify win32 artifacts
+        run: sh tools/verify_win32.sh build-win32
+      - name: Check tag matches project version
+        run: |
+          VER=$(sed -n 's/^project(ttmod VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
+          test -n "$VER" || { echo "cannot read project version"; exit 1; }
+          test "$GITHUB_REF_NAME" = "v$VER" || { echo "tag $GITHUB_REF_NAME != project version $VER"; exit 1; }
+      - name: Build release artifacts
+        run: sh tools/make_release.sh
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/^project(ttmod VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
+          TAG="$GITHUB_REF_NAME"
+          FILES=(
+            "release/TTMod-$VER-win32.tar.gz"
+            "release/TTMod-$VER/ttmod-cli-$VER-linux-x64"
+            "release/TTMod-$VER/ttmod-cli-$VER-windows-x86.exe"
+            "release/TTMod-$VER/ttmod-templates-$VER.zip"
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --title "TTMod $VER" --generate-notes
+          fi

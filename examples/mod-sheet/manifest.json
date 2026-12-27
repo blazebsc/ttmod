@@ -1,0 +1,16 @@
+{
+    "id": "mod.sheet",
+    "name": "Mod Sheet",
+    "version": "1.0.0",
+    "description": "Exports your installed mods as a browsable mods.html page in this mod's folder each launch.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "permissions": ["mods.read", "filesystem.write"],
+    "entrypoints": {"lua": "main.lua"},
+    "config": [
+        {"key": "include_disabled", "type": "bool", "label": "Include disabled mods", "default": true},
+        {"key": "page_title", "type": "string", "label": "Page title", "default": "TTMod Mod Sheet"}
+    ],
+    "license": "MIT"
+}

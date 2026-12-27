@@ -2,6 +2,7 @@
 
 ## Build
 - [ ] `cmake -S . -B build && cmake --build build && ctest` - all pass
+- [ ] Push tag `vX.Y.Z` (matching `project(ttmod VERSION ...)`) — `.github/workflows/release.yml` runs the same build + win32 gate + `tools/make_release.sh` and publishes the GitHub release assets automatically.
 - [ ] Win32 cross-build passes (`TTMOD_BUILD_WIN_RUNTIME=ON`)
 - [ ] `tools/verify_win32.sh build-win32` - PE32/i386, exports, system-only imports
 - [ ] `tools/make_release.sh` produces `TTMod-<ver>/` (DLLs + examples + README + LICENSE)
