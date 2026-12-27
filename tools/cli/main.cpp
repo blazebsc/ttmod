@@ -23,6 +23,7 @@ int cmd_usage() {
               "  inspect <file.ttarch2>\n"
               "  archive list <file.ttarch2>\n"
               "  archive extract <file.ttarch2> <entry> <out>\n"
+              "  archive replace <file.ttarch2> <entry> <replacement> <out.ttarch2>\n"
               "  map <ttmod.log>\n"
               "  new <id> <dir> [--kind lua|luau|game|plugin|content]\n"
               "  check <moddir>\n"

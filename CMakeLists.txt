@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.5 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.6 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +39,7 @@ set(TTMOD_CORE_SRCS
   core/src/discovery.cpp
   core/src/cache.cpp
   core/src/ttarch.cpp
+  core/src/ttarch_write.cpp
   core/src/foreign_import.cpp
   core/src/resdesc_install.cpp
   core/src/logmap.cpp

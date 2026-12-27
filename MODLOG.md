@@ -29,9 +29,8 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.5** (2026-12-27; `TTMOD_SCRIPT_HOOKS` wildcard list +
-  basename arg, `ttmod.game.on_script`, `ttmod.apis.get/list`,
-  `ttmod archive list|extract`, mixed-demo uses `register_api2`;
+- Version **0.17.6** (2026-12-28; archive writer extracted to core
+  `ttarch_write` shared with auto-import, CLI `ttmod archive replace`;
   tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
@@ -41,6 +40,19 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-28 archive writer + CLI replace (0.17.6)
+
+- Extracted the TTCZ/TTCN container writer and `ttarch_replace_entries`
+  out of `foreign_import.cpp` into `core/{include/ttmod/,src/}ttarch_write.*`
+  so auto-import and the CLI use one splice implementation (same
+  retail conventions; gaps/tail preserved; input untouched).
+- `ttmod archive replace <archive> <entry> <replacement> <out.ttarch2>`:
+  swaps one payload, writes `<out>.ttmod-tmp` then renames. Verified on
+  the FakeA fixture: extracted payload reads `replaced!`, other entries
+  intact, input md5 unchanged; real `MCSM_pc_Menu_data.ttarch2` list still
+  456 entries. `cli_check` extended (replace + missing-entry error).
+  Suite 43/43; win32 gate green.
 
 ## 2026-12-27 script API + content tooling expansion (0.17.5)
 

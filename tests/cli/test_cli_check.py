@@ -113,6 +113,23 @@ def main():
         r = run("archive", "extract", arch, "no-such-entry", out)
         assert r.returncode != 0, r.stdout
 
+        # 9. archive replace: rebuild with one swapped payload
+        rep = os.path.join(root, "repl.txt")
+        with open(rep, "wb") as f:
+            f.write(b"replaced!")
+        rebuilt = os.path.join(root, "rebuilt.ttarch2")
+        r = run("archive", "replace", arch, "notes.txt", rep, rebuilt)
+        assert r.returncode == 0, r.stdout + r.stderr
+        r = run("archive", "list", rebuilt)
+        assert r.returncode == 0 and "entries: 3" in r.stdout and "notes.txt" in r.stdout, r.stdout
+        out2 = os.path.join(root, "notes2.txt")
+        r = run("archive", "extract", rebuilt, "notes.txt", out2)
+        assert r.returncode == 0, r.stdout + r.stderr
+        with open(out2, "rb") as f:
+            assert f.read() == b"replaced!", "rebuilt payload mismatch"
+        r = run("archive", "replace", arch, "missing-entry", rep, rebuilt)
+        assert r.returncode != 0, r.stdout
+
     print("cli-check: all cases passed")
 
 

@@ -3,6 +3,7 @@
 #include "ttmod/file_io.hpp"
 #include "ttmod/modid.hpp"
 #include "ttmod/ttarch.hpp"
+#include "ttmod/ttarch_write.hpp"
 #include "miniz.h"
 
 #include <algorithm>
@@ -26,8 +27,6 @@ constexpr uint64_t kMaxZipBytes = 2ull << 30;
 constexpr uint64_t kMaxPayloadBytes = 1ull << 30; // per loose payload
 constexpr uint64_t kMaxTotalPayloadBytes = 4ull << 30;
 constexpr mz_uint kMaxEntries = 16384;
-constexpr uint32_t kWindow = 0x10000;
-constexpr size_t kCopySlice = 1u << 20;
 
 std::string lower_of(const std::string& s) {
     std::string o = s;
@@ -118,135 +117,6 @@ bool write_text_file(const fs::path& p, const std::string& data) {
     return ok;
 }
 
-void wr32(char* p, uint32_t v) {
-    for (int i = 0; i < 4; ++i) p[i] = (char)(v >> (8 * i));
-}
-void wr64(char* p, uint64_t v) {
-    for (int i = 0; i < 8; ++i) p[i] = (char)(v >> (8 * i));
-}
-
-// ---------------------------------------------------------- archive writer
-// Streaming container writer mirroring the retail/Python conventions:
-// TTCZ: 64 KiB windows, raw-deflate, a window stored raw when its deflate
-// output would not shrink it, final window zero-padded to a full window.
-// TTCN: stored verbatim. Offset table patched at finish.
-struct Writer {
-    FILE* f = nullptr;
-    bool stored = false;
-    uint32_t chunks = 0;
-    std::vector<char> win;
-    size_t win_len = 0;
-    std::vector<uint64_t> offsets;
-    uint64_t written = 0; // compressed bytes after the table
-    bool ok = true;
-
-    ~Writer() {
-        if (f) fclose(f);
-    }
-    Writer(const Writer&) = delete;
-    Writer& operator=(const Writer&) = delete;
-    Writer() = default;
-
-    bool begin(const fs::path& path, bool stored_, uint64_t inner_length) {
-        stored = stored_;
-        FILE* out = fopen(path.string().c_str(), "wb");
-        if (!out) return false;
-        f = out;
-        auto w = [&](const char* p, size_t n) {
-            if (ok && n && fwrite(p, 1, n, f) != n) ok = false;
-        };
-        if (stored) {
-            char hdr[12] = {'N', 'C', 'T', 'T'};
-            wr64(hdr + 4, inner_length);
-            w(hdr, 12);
-        } else {
-            chunks = (uint32_t)std::max<uint64_t>(1, (inner_length + kWindow - 1) / kWindow);
-            char hdr[12] = {'Z', 'C', 'T', 'T'};
-            wr32(hdr + 4, kWindow);
-            wr32(hdr + 8, chunks);
-            w(hdr, 12);
-            std::vector<char> zeros(8ull * (chunks + 1), 0);
-            w(zeros.data(), zeros.size());
-            uint64_t first = 12 + 8ull * (chunks + 1);
-            offsets.push_back(first);
-            written = first;
-            win.assign(kWindow, 0);
-        }
-        return ok;
-    }
-
-    void flush_window() {
-        if (win_len < kWindow) memset(win.data() + win_len, 0, kWindow - win_len);
-        size_t bound = mz_compressBound(kWindow) + 64;
-        std::vector<char> comp(bound);
-        size_t clen = tdefl_compress_mem_to_mem(comp.data(), comp.size(), win.data(), kWindow, TDEFL_MAX_PROBES_MASK);
-        const char* data = win.data();
-        size_t n = kWindow;
-        if (clen != 0 && clen < kWindow) {
-            data = comp.data();
-            n = clen;
-        }
-        if (ok && fwrite(data, 1, n, f) != n) ok = false;
-        written += n;
-        offsets.push_back(written);
-        win_len = 0;
-    }
-
-    void write(const char* data, size_t n) {
-        if (stored) {
-            if (ok && n && fwrite(data, 1, n, f) != n) ok = false;
-            return;
-        }
-        while (n > 0) {
-            size_t take = std::min(n, (size_t)kWindow - win_len);
-            memcpy(win.data() + win_len, data, take);
-            win_len += take;
-            data += take;
-            n -= take;
-            if (win_len == kWindow) flush_window();
-        }
-    }
-
-    bool write_file_stream(FILE* src, uint64_t nbytes) {
-        char buf[65536];
-        while (nbytes > 0) {
-            size_t take = (size_t)std::min<uint64_t>(nbytes, sizeof buf);
-            if (fread(buf, 1, take, src) != take) return false;
-            write(buf, take);
-            nbytes -= take;
-        }
-        return ok;
-    }
-
-    bool finish() {
-        if (!ok) return false;
-        if (!stored) {
-            if (win_len > 0) flush_window();
-            if ((uint32_t)offsets.size() - 1 != chunks) return false;
-            if (fseek(f, 12, SEEK_SET) != 0) return false;
-            for (uint64_t off : offsets) {
-                char b[8];
-                wr64(b, off);
-                if (fwrite(b, 1, 8, f) != 8) return false;
-            }
-        }
-        return fclose(f) == 0 ? (f = nullptr, true) : false;
-    }
-};
-
-// Copy inner[data_from, data_from+n) of src archive into writer, sliced.
-bool copy_inner_slice(Writer& w, const std::string& src, uint64_t data_from, uint64_t n) {
-    while (n > 0) {
-        size_t take = (size_t)std::min<uint64_t>(n, kCopySlice);
-        auto slice = ttarch_read_inner(src, data_from, take);
-        if (!slice.ok()) return false;
-        w.write(slice.value().data(), take);
-        data_from += take;
-        n -= take;
-    }
-    return w.ok;
-}
-
 struct Payload {
     std::string basename; // as in zip
     std::string lower;    // lowercase basename (match key)
@@ -254,71 +124,6 @@ struct Payload {
     mz_uint index = 0;
     bool whole_archive = false;
 };
-
-// Rebuild one game archive with payloads swapped in. payload_files maps a
-// lowercase entry name to an extracted temp file. Returns false on error
-// (partial output removed by caller).
-bool rebuild_archive(const std::string& src, const fs::path& dst, const TtarchInfo& info,
-                     const std::map<std::string, std::pair<fs::path, uint64_t>>& payload_files) {
-    std::error_code ec;
-    auto header = ttarch_read_inner(src, 0, info.data_start);
-    if (!header.ok()) return false;
-    std::vector<char> hdr = std::move(header).value();
-    size_t rows_start = info.version == 3 ? 16 : 12;
-    const size_t n = info.entries.size();
-
-    std::vector<size_t> order(n);
-    for (size_t i = 0; i < n; ++i) order[i] = i;
-    std::sort(order.begin(), order.end(),
-              [&](size_t a, size_t b) { return info.entries[a].offset < info.entries[b].offset; });
-
-    std::vector<uint64_t> new_off(n, 0);
-    std::vector<uint64_t> new_size(n, 0);
-    uint64_t cursor = 0;
-    uint64_t prev_end = 0; // original-space cursor (gaps preserved)
-    for (size_t idx : order) {
-        const auto& e = info.entries[idx];
-        cursor += e.offset - prev_end; // gap bytes carry over verbatim
-        new_off[idx] = cursor;
-        auto it = payload_files.find(lower_of(e.name));
-        new_size[idx] = it != payload_files.end() ? it->second.second : e.size;
-        cursor += new_size[idx];
-        prev_end = e.offset + e.size;
-    }
-    uint64_t data_len = info.inner_length - info.data_start;
-    uint64_t tail_gap = data_len > prev_end ? data_len - prev_end : 0;
-    uint64_t new_inner_length = info.data_start + cursor + tail_gap;
-
-    for (size_t i = 0; i < n; ++i) {
-        char* row = hdr.data() + rows_start + 28 * i;
-        // offsets/sizes are u64/u32 LE in the row; rewrite explicitly.
-        for (int b = 0; b < 8; ++b) row[8 + b] = (char)(new_off[i] >> (8 * b));
-        for (int b = 0; b < 4; ++b) row[16 + b] = (char)(new_size[i] >> (8 * b));
-    }
-
-    Writer w;
-    if (!w.begin(dst, info.stored, new_inner_length)) return false;
-    w.write(hdr.data(), hdr.size());
-    uint64_t orig_cursor = 0;
-    for (size_t idx : order) {
-        const auto& e = info.entries[idx];
-        if (e.offset > orig_cursor && !copy_inner_slice(w, src, info.data_start + orig_cursor, e.offset - orig_cursor))
-            return false;
-        auto it = payload_files.find(lower_of(e.name));
-        if (it != payload_files.end()) {
-            FILE* pf = file_io::open_read(it->second.first.string());
-            if (!pf) return false;
-            bool copied = w.write_file_stream(pf, it->second.second);
-            fclose(pf);
-            if (!copied) return false;
-        } else if (e.size > 0 && !copy_inner_slice(w, src, info.data_start + e.offset, e.size)) {
-            return false;
-        }
-        orig_cursor = e.offset + e.size;
-    }
-    if (tail_gap > 0 && !copy_inner_slice(w, src, info.data_start + orig_cursor, tail_gap)) return false;
-    return w.finish();
-}
 
 } // namespace
 
@@ -511,7 +316,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             }
             if (hits.empty()) continue;
             fs::path dst = staging / "files" / "archives" / arc_name;
-            if (!rebuild_archive(arc.string(), dst, info.value(), hits)) {
+            if (!ttarch_replace_entries(arc.string(), dst, info.value(), hits)) {
                 fs::remove(dst, ec);
                 report.log.push_back(zip_name + ": rebuilding " + arc_name + " failed (archive left stock)");
                 continue;
