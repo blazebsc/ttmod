@@ -1065,8 +1065,7 @@ static void start_init_once(HMODULE self) {
 // loader lock. No-op when DllMain already started init.
 extern "C" __declspec(dllexport) void InitializeASI() {
     HMODULE self = nullptr;
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                            (LPCSTR)&InitializeASI, &self))
         start_init_once(self);
 }

@@ -29,9 +29,10 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.1** (2026-12-23; adds `InitializeASI` shim — framework
-  also loads as an `.asi` under Ultimate ASI Loader and similar, see
-  `docs/user/install.md` §2b; GitHub tag pending), plugin ABI **v7**,
+- Version **0.17.1** (released, github.com/blazebsc/ttmod tag `v0.17.1`;
+  adds `InitializeASI` shim — framework also loads as an `.asi` under
+  Ultimate ASI Loader and similar, see `docs/user/install.md` §2b),
+  plugin ABI **v7**,
   native tests green (41/41), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
   resource overrides, in-game Mods menu (list → details → config rows,
