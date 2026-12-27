@@ -101,6 +101,18 @@ def main():
         r = run("new", "test.bad", os.path.join(root, "bad"), "--kind", "bogus")
         assert r.returncode != 0 and "content" in r.stdout, r.stdout
 
+        # 8. archive list/extract on a real TTARCH2 fixture
+        arch = os.path.join("tests", "fixtures", "foreign", "game", "archives", "FakeA.ttarch2")
+        r = run("archive", "list", arch)
+        assert r.returncode == 0 and "entries: 3" in r.stdout and "notes.txt" in r.stdout, r.stdout
+        out = os.path.join(root, "notes.txt")
+        r = run("archive", "extract", arch, "notes.txt", out)
+        assert r.returncode == 0, r.stdout + r.stderr
+        with open(out, "rb") as f:
+            assert f.read() == b"keep me verbatim", "extracted payload mismatch"
+        r = run("archive", "extract", arch, "no-such-entry", out)
+        assert r.returncode != 0, r.stdout
+
     print("cli-check: all cases passed")
 
 

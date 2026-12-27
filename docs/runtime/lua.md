@@ -103,8 +103,15 @@ TTMOD_SCRIPT_HOOKS["menu_main.lua"] = hooks
 ```
 
 - The loader dispatches after `ScriptManager::LoadResource` returns on that
-  state (script's globals are defined), on the game thread, in numeric
-  order, through the bridge's balanced-stack pcall runner.
+  state (script's globals are defined), on the game thread, through the
+  bridge's balanced-stack pcall runner. For each loaded `.lua` script, the
+  callbacks in `TTMOD_SCRIPT_HOOKS["*"]` run first (observer for every
+  script), then those in `TTMOD_SCRIPT_HOOKS["<basename>.lua"]`; each
+  callback receives the lowercase basename as its first argument.
+- TTMod Lua/Luau mods can register game-Lua hooks without writing
+  `game.lua`: `ttmod.game.on_script("menu_main.lua", "Menu_Main_Play = ...")`
+  (needs `"permissions": ["game.lua"]`) queues that function into the hooks
+  table above at init.
 - Per-state table: each Lua world has its own `TTMOD_SCRIPT_HOOKS`; game.lua's
   once-per-state entry registers it for that state. Keys are case-sensitive
   lowercase basenames (C++ normalizes the engine path).
@@ -156,6 +163,14 @@ writes are invisible to other mods, `ttmod.*` is shared.
   load per state, replayed on captured states - a chunk can only touch
   globals that exist on the state that drains it) - **gated** on
   `"game.lua"` (telltale-lua-class power);
+  `ttmod.game.on_script(name, lua_source)` → register game-Lua source to
+  run when the named game script loads (after `LoadResource`, globals
+  defined; `name` is the lowercase basename like `"menu_main.lua"`).
+  Same `game.lua` gate; sugar over `TTMOD_SCRIPT_HOOKS` below;
+  `ttmod.apis.get(id)` / `ttmod.apis.list()` → declared native API
+  versions per installed mod (`name -> version`; get returns nil for an
+  unknown id, list includes mods with at least one declared API) - **gated**
+  on `"mods.read"`;
   `ttmod.fs.read(rel)` / `ttmod.fs.write(rel, data)` → files inside the
   **calling mod's own** effective dir only (relative paths validated by
   core rules, 1MiB caps, parent dirs auto-created on write) -

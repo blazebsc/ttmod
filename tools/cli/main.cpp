@@ -15,12 +15,14 @@
 #include "commands.hpp"
 
 int cmd_usage() {
-    std::puts("usage: ttmod <detect|package|inspect|map|mods|new> ...\n"
+    std::puts("usage: ttmod <detect|package|inspect|archive|map|mods|new|check|dev|log> ...\n"
               "  detect <exe>\n"
               "  package create <moddir> <out.zip>\n"
               "  package validate <file>\n"
               "  package info <file>\n"
               "  inspect <file.ttarch2>\n"
+              "  archive list <file.ttarch2>\n"
+              "  archive extract <file.ttarch2> <entry> <out>\n"
               "  map <ttmod.log>\n"
               "  new <id> <dir> [--kind lua|luau|game|plugin|content]\n"
               "  check <moddir>\n"
@@ -35,6 +37,7 @@ int main(int argc, char** argv) {
     if (cmd == "detect") return cmd_detect(argc - 2, argv + 2);
     if (cmd == "package") return cmd_package(argc - 2, argv + 2);
     if (cmd == "inspect") return cmd_inspect(argc - 2, argv + 2);
+    if (cmd == "archive") return cmd_archive(argc - 2, argv + 2);
     if (cmd == "map") return cmd_map(argc - 2, argv + 2);
     if (cmd == "mods") return cmd_mods(argc - 2, argv + 2);
     if (cmd == "new") return cmd_new(argc - 2, argv + 2);

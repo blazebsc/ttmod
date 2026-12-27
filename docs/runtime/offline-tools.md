@@ -14,6 +14,14 @@ first-seen resdesc/archive/save lists. Proven identical output on a real
 400-open log. Routes through the same single classifier
 (`logmap_feed()` → `classify_category()`), so replays agree with live counts.
 
+## `ttmod archive list|extract <file.ttarch2> ...`
+Read-only archive tooling on the core TTARCH2 reader (`ttmod/ttarch.hpp`):
+`list` prints container type/version and every entry (`size name`);
+`extract <archive> <entry> <out>` writes one payload to an explicit file.
+Verified on the `FakeA.ttarch2` fixture (3 entries) and the retail MCSM1
+`MCSM_pc_Menu_data.ttarch2` (456 entries). Content-authoring only; never
+modifies archives or game files.
+
 ## `ttmod package ...`, `ttmod detect`, `ttmod mods ...`
 Dev/advanced CLI (normal users never need it): create/validate/info packages,
 detect exes, list/info/enable/disable mods (state file edits).

@@ -28,10 +28,15 @@ std::string script_hook_dispatch_chunk(std::string_view key) {
         bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-';
         if (!ok) return {};
     }
-    std::string chunk = "local __t = TTMOD_SCRIPT_HOOKS; if __t ~= nil then local __l = __t[\"";
+    // Two callback lists run for each loaded script, in this order:
+    //   TTMOD_SCRIPT_HOOKS["*"]       - every .lua script (observer)
+    //   TTMOD_SCRIPT_HOOKS["<key>"]   - only this script
+    // Every callback receives the lowercase basename as its first argument.
+    std::string chunk = "local __t = TTMOD_SCRIPT_HOOKS; if __t ~= nil then local __k = \"";
     chunk += key;
-    chunk += "\"]; if __l ~= nil then for __i = 1, #__l do local __f = __l[__i]; if __f ~= nil then "
-             "if pcall then pcall(__f) else __f() end end end end end";
+    chunk += "\"; local __c = function(__f) if __f ~= nil then if pcall then pcall(__f, __k) else __f(__k) end "
+             "end end; local __w = __t[\"*\"]; if __w ~= nil then for __i = 1, #__w do __c(__w[__i]) end end; "
+             "local __l = __t[__k]; if __l ~= nil then for __i = 1, #__l do __c(__l[__i]) end end end";
     return chunk;
 }
 

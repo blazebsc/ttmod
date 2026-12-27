@@ -29,9 +29,10 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.4** (2026-12-27; script-load hooks `TTMOD_SCRIPT_HOOKS`,
-  fixed menu-watch/play-logger examples, `TTMOD_SCRIPT_HOOK_LOG=1`,
-  test_script_hooks; tag push publishes through `.github/workflows/release.yml`),
+- Version **0.17.5** (2026-12-27; `TTMOD_SCRIPT_HOOKS` wildcard list +
+  basename arg, `ttmod.game.on_script`, `ttmod.apis.get/list`,
+  `ttmod archive list|extract`, mixed-demo uses `register_api2`;
+  tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +41,30 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-27 script API + content tooling expansion (0.17.5)
+
+- `TTMOD_SCRIPT_HOOKS["*"]` wildcard observer list runs for every loaded
+  `.lua` script before the per-name list; both receive the lowercase script
+  basename as their first argument (named callbacks added before wildcard).
+- `ttmod.game.on_script(name, lua_source)` Lua/Luau binding (gated
+  `game.lua`): queues a `TTMOD_SCRIPT_HOOKS` entry so script mods can hook
+  game scripts without a telltale-lua entrypoint.
+- `ttmod.apis.get(id)` / `ttmod.apis.list()` bindings (gated `mods.read`):
+  declared native API versions (`name -> version`) per installed mod.
+- CLI `ttmod archive list <file.ttarch2>` / `extract <entry> <out>` on the
+  core TTARCH2 reader; verified on FakeA fixture (3 entries) and real
+  `MCSM_pc_Menu_data.ttarch2` (456 entries).
+- `examples/mixed-demo` now registers through v7 `register_api2` with
+  declared API version `1.0` (falls back to `register_api` on older hosts),
+  giving `ttmod.apis.get("mixed.demo").add == "1.0"`.
+- Verified live in a headless run: `script.test: on_script=true`,
+  `apis.get mixed.demo add=1.0`, `apis.list mods=1`, wildcard callback
+  `hookwild: wildcard saw _resdesc_50_boot.lua`, and
+  `script.test: game.on_script fired` from game Lua; 11 scripts ran, 0
+  failed. Native suite 43/43 (cli_check extended with archive list/extract
+  cases), win32 gate green. Docs: lua.md, making-mods.md, api-policy.md,
+  offline-tools.md, templates/_shared/ttmod.d.lua.
 
 ## 2026-12-27 script-load hooks for telltale-lua mods
 

@@ -35,7 +35,9 @@ implementation detail.
   load/init contract, load-phase order (above), log locations (`logs/`).
 - EXPERIMENTAL: event payload details (new fields may append), `ttmod_state`
   shape (counters stable; new fields may append), cache internals,
-  `TTMOD_SCRIPT_HOOKS` script-load hook convention (telltale-lua).
+  `TTMOD_SCRIPT_HOOKS` script-load hook convention (telltale-lua, including
+  `"*"` observer callbacks), `ttmod.game.on_script`, `ttmod.apis.get/list`
+  script bindings.
 - INTERNAL: IAT/detour mechanics, unpack timing, RVA tables, exit-dump format.
 
 ## Rules

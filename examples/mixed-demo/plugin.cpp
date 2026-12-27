@@ -17,8 +17,13 @@ extern "C" __declspec(dllexport) int ttmod_plugin_init(const ttmod_host* host) {
     if (!host || !host->log) return -1;
     if (host->api_version < 1) return -2;
     host->log("mixed-demo: init");
-    if (host->api_version >= 6 && host->register_api) {
-        int tok = host->register_api("mixed", "add", add_cb, nullptr, 2, 2);
+    int tok = -1;
+    if (host->api_version >= 7 && host->register_api2) {
+        tok = host->register_api2("mixed", "add", add_cb, nullptr, 2, 2, "1.0");
+    } else if (host->api_version >= 6 && host->register_api) {
+        tok = host->register_api("mixed", "add", add_cb, nullptr, 2, 2);
+    }
+    if (host->api_version >= 6) {
         char msg[128];
         snprintf(msg, sizeof msg, "mixed-demo: add binding %s (token %d)", tok > 0 ? "registered" : "refused", tok);
         host->log(msg);

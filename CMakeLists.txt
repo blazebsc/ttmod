@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.4 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,6 +90,7 @@ add_executable(ttmod
   tools/cli/cmd_detect.cpp
   tools/cli/cmd_package.cpp
   tools/cli/cmd_inspect.cpp
+  tools/cli/cmd_archive.cpp
   tools/cli/cmd_map.cpp
   tools/cli/cmd_mods.cpp
   tools/cli/cmd_new.cpp

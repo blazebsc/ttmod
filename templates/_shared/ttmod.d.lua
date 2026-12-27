@@ -44,6 +44,11 @@
 
 ---@class TTModGame
 ---@field state fun(): TTModGameState
+---@field on_script fun(script: string, source: string): boolean
+
+---@class TTModApis
+---@field get fun(id: string): table<string, string>|nil
+---@field list fun(): table<string, table<string, string>>
 
 ---@class TTModUi
 ---@field queue fun(source: string): boolean
@@ -61,6 +66,7 @@
 ---@field config TTModConfig
 ---@field mods TTModMods
 ---@field game TTModGame
+---@field apis TTModApis
 ---@field ui TTModUi
 ---@field fs TTModFs
 ---@field native TTModNative

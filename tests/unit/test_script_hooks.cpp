@@ -23,8 +23,10 @@ int main() {
 
     auto c = script_hook_dispatch_chunk("menu_main.lua");
     assert(c.find("TTMOD_SCRIPT_HOOKS") != std::string::npos);
-    assert(c.find("[\"menu_main.lua\"]") != std::string::npos);
+    assert(c.find("local __k = \"menu_main.lua\"") != std::string::npos);
+    assert(c.find("[\"*\"]") != std::string::npos); // wildcard observer list
     assert(c.find("pcall") != std::string::npos);
+    assert(c.find("pcall(__f, __k)") != std::string::npos); // callbacks receive basename
     assert(script_hook_dispatch_chunk("bad\"key.lua").empty());
     assert(script_hook_dispatch_chunk("").empty());
     std::puts("script_hooks: all asserts passed");

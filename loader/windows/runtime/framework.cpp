@@ -26,6 +26,7 @@
 #include "ttmod/version.hpp"
 #include "script/lua/lua_vm.hpp"
 #include "script/luau/luau_vm.hpp"
+#include "ttmod/script_hooks.hpp"
 #include "ttmod/modconfig.hpp"
 #include "ttmod/validate.hpp"
 #include <filesystem>
@@ -861,6 +862,37 @@ static ttmod::Result<ttmod::Value> script_config_set(ttmod::CallCtx& c) {
             ttmod::Error{"config", path, ttmod::errcat::kIO, "cannot write config file"});
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
 }
+// ttmod.game.on_script(name, lua_source): register a function on the game's
+// Lua states via TTMOD_SCRIPT_HOOKS that runs when the named game script
+// loads (after ScriptManager::LoadResource returns; globals are defined).
+// The source is Lua for the game's Lua world (bare sandbox), not TTMod Lua.
+// Gated on game.lua (same power class as ttmod.ui.queue).
+static ttmod::Result<ttmod::Value> script_game_on_script(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::GameLua))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"game", "on_script", ttmod::errcat::kType,
+                         "game.lua not granted (add \"game.lua\" to \"permissions\" in manifest.json, then restart)"});
+    std::string raw = c.arg_str(0);
+    std::string key = ttmod::script_hook_key(raw);
+    if (key.empty())
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "game", "on_script", ttmod::errcat::kType, "script name must be a lowercase basename like menu_main.lua"});
+    std::string src = c.arg_str(1);
+    if (src.empty() || src.size() > 65536 || src.find('\0') != std::string::npos)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"game", "on_script", ttmod::errcat::kRange, "lua source empty, NUL, or over 64KiB"});
+    std::string chunk;
+    chunk.reserve(src.size() + 320);
+    chunk += "TTMOD_SCRIPT_HOOKS = TTMOD_SCRIPT_HOOKS or {} ";
+    chunk += "do local __t = TTMOD_SCRIPT_HOOKS[\"" + key + "\"] or {} ";
+    chunk += "__t[#__t + 1] = function(__script_name) ";
+    chunk += src;
+    chunk += "\nend TTMOD_SCRIPT_HOOKS[\"" + key + "\"] = __t end";
+    if (!ttmod::uiqueue_push(chunk))
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"game", "on_script", ttmod::errcat::kRange, "ui queue full (hook dropped)"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
+}
 // ttmod.ui.queue(source): queue a Lua chunk into the GAME's Lua states
 // (same bridge drain native plugins use via queue_ui_chunk). Gated on
 // the game.lua permission - this is telltale-lua-class power.
@@ -931,6 +963,43 @@ static ttmod::Result<ttmod::Value> script_fs_write(ttmod::CallCtx& c) {
             ttmod::Error{"fs", path, ttmod::errcat::kIO, "cannot write file"});
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
 }
+// ttmod.apis.get(id): declared native API map (name -> version) for an
+// installed mod, or nil for an unknown id. Gated mods.read.
+static ttmod::Result<ttmod::Value> script_apis_get(ttmod::CallCtx& c) {
+    if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "apis", "get", ttmod::errcat::kType,
+            "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
+    std::string want = c.arg_str(0);
+    bool installed = false;
+    for (auto& r : plan_rows())
+        if (r.id == want) {
+            installed = true;
+            break;
+        }
+    if (!installed) return ttmod::Result<ttmod::Value>::ok(ttmod::Value::nil());
+    auto fields = std::make_shared<ttmod::Value::Fields>();
+    for (auto& [name, ver] : ttmod_win::plugins_api_versions(want))
+        fields->emplace_back(name, ttmod::Value::string(ver));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(fields));
+}
+// ttmod.apis.list(): object map mod id -> {api name -> version}, only for
+// installed mods that declared at least one API. Gated mods.read.
+static ttmod::Result<ttmod::Value> script_apis_list(ttmod::CallCtx&) {
+    if (!ttmod::caller_permitted(ttmod::Permission::ModsRead))
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{
+            "apis", "list", ttmod::errcat::kType,
+            "mods.read not granted (add \"mods.read\" to \"permissions\" in manifest.json, then restart)"});
+    auto root = std::make_shared<ttmod::Value::Fields>();
+    for (auto& r : plan_rows()) {
+        auto ver = ttmod_win::plugins_api_versions(r.id);
+        if (ver.empty()) continue;
+        auto fields = std::make_shared<ttmod::Value::Fields>();
+        for (auto& [name, v] : ver) fields->emplace_back(name, ttmod::Value::string(v));
+        root->emplace_back(r.id, ttmod::Value::object(fields));
+    }
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(root));
+}
 static const ttmod::BindingDesc kScriptBindings[] = {
     {"log", "info", &script_log_info, 1, 1},
     {"log", "warn", &script_log_warn, 1, 1},
@@ -942,7 +1011,10 @@ static const ttmod::BindingDesc kScriptBindings[] = {
     {"config", "get_all", &script_config_get_all, 0, 0},
     {"config", "set", &script_config_set, 2, 2},
     {"game", "state", &script_game_state, 0, 0},
+    {"game", "on_script", &script_game_on_script, 2, 2},
     {"ui", "queue", &script_ui_queue, 1, 1},
+    {"apis", "get", &script_apis_get, 1, 1},
+    {"apis", "list", &script_apis_list, 0, 0},
     {"fs", "read", &script_fs_read, 1, 1},
     {"fs", "write", &script_fs_write, 2, 2},
 };
