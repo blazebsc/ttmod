@@ -29,9 +29,11 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.8** (2026-12-28; built-in gameplay events/state, UI
-  menu rows, event.emit, input combos/is_down, archive extract-all, wacky
-  example mods; tag push publishes through `.github/workflows/release.yml`),
+- Version **0.17.9** (2026-12-28; deep content generators: voice-gremlin
+  rotates voice entry names in Minecraft101_voice.ttarch2, model-chaos
+  swaps Jesse/Axel prop+skeleton in Minecraft101_data.ttarch2; core
+  ttarch_swap_entries / ttarch_rotate_names + CLI swap/rotate-names;
+  tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +42,30 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-28 deep content generators: voice + model swap (0.17.9)
+
+- Core `ttarch_swap_entries` (swap payloads of two entries, recompute row
+  offsets/sizes; large TTCZ inputs written as TTCN stored for speed) and
+  `ttarch_rotate_names` (rotate entry-name pointers among rows; data
+  untouched); CLI `archive swap` and `archive rotate-names`; cli_check
+  covers both on FakeA fixture. Real `Minecraft101_data.ttarch2` swap
+  measured 0.65s (78 MB stored output).
+- `examples/voice-gremlin`: plugin reads the player's own
+  `archives/MCSM_pc_Minecraft101_voice.ttarch2` (FSB5 voice samples inside
+  TTCN stored), rotates entry names by 1 into mod files/archives (43 MB),
+  manifest files{} overrides the archive: every voice line ID now plays a
+  different line. No game content shipped or modified in place.
+- `examples/model-chaos`: plugin swaps `skM1_jesse.prop` <-> `skM1_axel.prop`
+  and `skM1_jesse.skl` <-> `skM1_axel.skl` in the player's own
+  `Minecraft101_data.ttarch2` into mod files/archives (78 MB), overridden
+  via files{} (Jesse model -> Axel). No game content shipped.
+- Live headless proof with both installed: plugins initialized rc=0,
+  payloads regenerated, resolver logged `mods: model.chaos indexed` /
+  `mods: voice.gremlin indexed`, and override lines served for both
+  archives. Test mods removed afterwards.
+- Wacky examples from 0.17.8 remain (menu-gremlin, auto-play, chaos-button,
+  hotkey-chaos, echo-pocalypse, scene-shouter); examples/README updated.
 
 ## 2026-12-28 gameplay events/state, UI rows, input polish, wacky mods (0.17.8)
 

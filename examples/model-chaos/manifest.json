@@ -1,0 +1,17 @@
+{
+    "id": "model.chaos",
+    "name": "Model Chaos (Jesse -> Axel)",
+    "version": "1.0.0",
+    "description":
+        "Swaps Jesse's character prop and skeleton entries with Axel's in Episode 1's data archive (regenerated from the player's own archive at load; no game content shipped).",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/model-chaos.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Minecraft101_data.ttarch2": "files/archives/MCSM_pc_Minecraft101_data.ttarch2"
+    },
+    "license": "MIT"
+}

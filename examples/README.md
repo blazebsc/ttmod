@@ -30,6 +30,8 @@ in a checkout root generates fresh starters from `templates/`).
 | `hotkey-chaos/` | `ctrl+f6` / `f7` combos bump shared state, emit events, inject game Lua, and demo `input.is_down`. |
 | `echo-pocalypse/` | Self-amplifying timer → event → state feedback loop that stops itself at 8 echoes. |
 | `scene-shouter/` | Listens to built-in gameplay events (`menu_shown`, `play_clicked`, `saves_opened`, `episode_start`, `scene_changed`, `choice_made`) and mirrors them to the log + shared state. |
+| `voice-gremlin/` | Deep content: at load, regenerates a name-rotated copy of the player's `MCSM_pc_Minecraft101_voice.ttarch2` (every voice line resolves to the next FSB5 payload) and overrides it. No game content shipped. |
+| `model-chaos/` | Deep content: swaps `skM1_jesse.prop/.skl` with `skM1_axel.prop/.skl` inside the player's Episode 1 data archive at load and overrides it (Jesse becomes Axel). No game content shipped. |
 
 ## Probes (CI fixtures, not starters)
 

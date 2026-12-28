@@ -152,6 +152,102 @@ bool copy_inner_slice(Writer& w, const std::string& src, uint64_t data_from, uin
 
 } // namespace
 
+bool ttarch_rotate_names(const std::string& src, const fs::path& dst, const TtarchInfo& info, size_t shift) {
+    const size_t n = info.entries.size();
+    if (n == 0) return false;
+    shift %= n;
+    if (shift == 0) return false;
+    // One inner read: header rewritten in memory, data bytes untouched.
+    auto innerr = ttarch_read_inner(src, 0, info.inner_length);
+    if (!innerr.ok()) return false;
+    std::vector<char> inner = std::move(innerr).value();
+    const size_t rows_start = info.version == 3 ? 16 : 12;
+    if (rows_start + 28 * n > info.data_start || info.data_start > inner.size()) return false;
+    for (size_t i = 0; i < n; ++i) {
+        const size_t from = (i + shift) % n;
+        // Row name field: two u16 halves at +24 (high) and +26 (low).
+        memcpy(inner.data() + rows_start + 28 * i + 24, inner.data() + rows_start + 28 * from + 24, 4);
+    }
+    Writer w;
+    if (!w.begin(dst, info.stored, info.inner_length)) return false;
+    w.write(inner.data(), inner.size());
+    return w.finish();
+}
+
+bool ttarch_swap_entries(const std::string& src, const fs::path& dst, const TtarchInfo& info, const std::string& name_a,
+                         const std::string& name_b) {
+    const std::string a = lower_of(name_a), b = lower_of(name_b);
+    const size_t n = info.entries.size();
+    size_t ia = n, ib = n;
+    for (size_t i = 0; i < n; ++i) {
+        const std::string k = lower_of(info.entries[i].name);
+        if (k == a) ia = i;
+        if (k == b) ib = i;
+    }
+    if (ia == n || ib == n || ia == ib) return false;
+    auto innerr = ttarch_read_inner(src, 0, info.inner_length);
+    if (!innerr.ok()) return false;
+    std::vector<char> inner = std::move(innerr).value();
+    if (info.data_start > inner.size()) return false;
+    const char* data = inner.data() + info.data_start;
+    std::vector<char> pa(data + info.entries[ia].offset, data + info.entries[ia].offset + info.entries[ia].size);
+    std::vector<char> pb(data + info.entries[ib].offset, data + info.entries[ib].offset + info.entries[ib].size);
+
+    const size_t rows_start = info.version == 3 ? 16 : 12;
+    if (rows_start + 28 * n > info.data_start) return false;
+
+    std::vector<size_t> order(n);
+    for (size_t i = 0; i < n; ++i) order[i] = i;
+    std::sort(order.begin(), order.end(),
+              [&](size_t x, size_t y) { return info.entries[x].offset < info.entries[y].offset; });
+    std::vector<uint64_t> new_off(n, 0);
+    uint64_t cursor = 0, prev_end = 0;
+    for (size_t idx : order) {
+        const auto& e = info.entries[idx];
+        cursor += e.offset - prev_end;
+        new_off[idx] = cursor;
+        cursor += idx == ia ? pb.size() : idx == ib ? pa.size() : e.size;
+        prev_end = e.offset + e.size;
+    }
+    uint64_t data_len = info.inner_length - info.data_start;
+    uint64_t tail_gap = data_len > prev_end ? data_len - prev_end : 0;
+    uint64_t new_inner_length = info.data_start + cursor + tail_gap;
+
+    for (size_t i = 0; i < n; ++i) {
+        char* row = inner.data() + rows_start + 28 * i;
+        for (int k = 0; k < 8; ++k) row[8 + k] = (char)(new_off[i] >> (8 * k));
+        uint64_t sz = i == ia ? pb.size() : i == ib ? pa.size() : info.entries[i].size;
+        for (int k = 0; k < 4; ++k) row[16 + k] = (char)(sz >> (8 * k));
+    }
+
+    // Large TTCZ archives: write the rebuilt container stored (TTCN) so the
+    // swap is a fast copy instead of recompressing every window (the game
+    // accepts all containers our reader accepts; speed matters for plugin init).
+    const bool out_stored = info.stored || info.inner_length > (16u << 20);
+    Writer w;
+    if (!w.begin(dst, out_stored, new_inner_length)) return false;
+    w.write(inner.data(), info.data_start);
+    uint64_t orig_cursor = 0;
+    auto write_gap = [&](uint64_t from, uint64_t len) {
+        if (len == 0) return;
+        w.write(data + from, (size_t)len);
+    };
+    for (size_t idx : order) {
+        const auto& e = info.entries[idx];
+        if (e.offset > orig_cursor) write_gap(orig_cursor, e.offset - orig_cursor);
+        if (idx == ia) {
+            w.write(pb.data(), pb.size());
+        } else if (idx == ib) {
+            w.write(pa.data(), pa.size());
+        } else if (e.size > 0) {
+            write_gap(e.offset, e.size);
+        }
+        orig_cursor = e.offset + e.size;
+    }
+    if (tail_gap > 0) write_gap(orig_cursor, tail_gap);
+    return w.finish();
+}
+
 bool ttarch_replace_entries(const std::string& src, const fs::path& dst, const TtarchInfo& info,
                             const std::map<std::string, std::pair<fs::path, uint64_t>>& payload_files) {
     std::error_code ec;

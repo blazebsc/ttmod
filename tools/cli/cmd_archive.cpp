@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -100,6 +101,54 @@ int cmd_archive(int argc, char** argv) {
             return 1;
         }
         std::printf("replaced %s in %s -> %s\n", argv[2], argv[1], argv[4]);
+        return 0;
+    }
+    if (sub == "swap") {
+        if (argc != 5) return cmd_usage();
+        auto info = ttmod::ttarch_inspect(argv[1]);
+        if (!info.ok()) {
+            std::printf("error: %s\n", info.error().message.c_str());
+            return 1;
+        }
+        const std::string tmp = std::string(argv[4]) + ".ttmod-tmp";
+        if (!ttmod::ttarch_swap_entries(argv[1], tmp, info.value(), argv[2], argv[3])) {
+            std::remove(tmp.c_str());
+            std::printf("error: archive swap failed (missing or equal entry names)\n");
+            return 1;
+        }
+        if (std::rename(tmp.c_str(), argv[4]) != 0) {
+            std::remove(tmp.c_str());
+            std::printf("error: cannot write '%s'\n", argv[4]);
+            return 1;
+        }
+        std::printf("swapped %s <-> %s in %s -> %s\n", argv[2], argv[3], argv[1], argv[4]);
+        return 0;
+    }
+    if (sub == "rotate-names") {
+        if (argc != 4) return cmd_usage();
+        auto info = ttmod::ttarch_inspect(argv[1]);
+        if (!info.ok()) {
+            std::printf("error: %s\n", info.error().message.c_str());
+            return 1;
+        }
+        char* end = nullptr;
+        unsigned long shift = std::strtoul(argv[2], &end, 10);
+        if (!end || *end) {
+            std::printf("error: invalid shift '%s'\n", argv[2]);
+            return 1;
+        }
+        const std::string tmp = std::string(argv[3]) + ".ttmod-tmp";
+        if (!ttmod::ttarch_rotate_names(argv[1], tmp, info.value(), (size_t)shift)) {
+            std::remove(tmp.c_str());
+            std::printf("error: archive rotate-names failed (zero shift or unreadable)\n");
+            return 1;
+        }
+        if (std::rename(tmp.c_str(), argv[3]) != 0) {
+            std::remove(tmp.c_str());
+            std::printf("error: cannot write '%s'\n", argv[3]);
+            return 1;
+        }
+        std::printf("rotated %lu entry name(s) in %s -> %s\n", shift, argv[1], argv[3]);
         return 0;
     }
     if (sub == "extract-all") {

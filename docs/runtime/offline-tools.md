@@ -23,8 +23,12 @@ Archive tooling on the core TTARCH2 reader/writer (`ttmod/ttarch.hpp` +
 archive with one payload swapped (all other entries, gaps and tail copied
 verbatim; writes `<out>.ttmod-tmp` then renames);
 `extract-all <archive> <dir>` writes every entry into a fresh directory
-(path-safe: unsafe entry names abort). Verified on the `FakeA.ttarch2`
-fixture (3 entries; replace/extract/extract-all round-trip) and the retail
+(path-safe: unsafe entry names abort); `swap <archive> <entryA> <entryB>
+<out.ttarch2>` exchanges two payloads; `rotate-names <archive> <shift>
+<out.ttarch2>` rotates entry name pointers among rows (each lookup by name
+resolves to a different payload with no data copied/reordered; used by the
+voice-gremlin generator). Verified on the `FakeA.ttarch2` fixture (3
+entries; replace/extract/extract-all/swap/rotate round-trips) and the retail
 MCSM1 `MCSM_pc_Menu_data.ttarch2` (456 entries). Content-authoring only;
 never modifies the input archive or game files.
 

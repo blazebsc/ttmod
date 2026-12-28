@@ -143,6 +143,35 @@ def main():
                 with open(p, "rb") as f:
                     assert f.read() == want, name
 
+        # 11. archive swap: payloads of two entries exchange places
+        swapped = os.path.join(root, "swapped.ttarch2")
+        r = run("archive", "swap", arch, "notes.txt", "skM1_test_head.d3dmesh", swapped)
+        assert r.returncode == 0, r.stdout + r.stderr
+        r = run("archive", "list", swapped)
+        assert r.returncode == 0, r.stdout
+        # swapped entry sizes: notes.txt now 400 bytes, head mesh now 16 bytes
+        assert any("400" in l and "notes.txt" in l for l in r.stdout.splitlines()), r.stdout
+        assert any("16" in l and "skM1_test_head.d3dmesh" in l for l in r.stdout.splitlines()), r.stdout
+        out3 = os.path.join(root, "swapped_notes.txt")
+        r = run("archive", "extract", swapped, "notes.txt", out3)
+        assert r.returncode == 0, r.stdout + r.stderr
+        with open(out3, "rb") as f:
+            assert len(f.read()) == 400, "notes.txt should hold head mesh payload"
+        r = run("archive", "swap", arch, "notes.txt", "no-such", swapped)
+        assert r.returncode != 0, r.stdout
+
+        # 12. archive rotate-names: name pointer rotation moves payload ownership
+        rotated = os.path.join(root, "rotated.ttarch2")
+        r = run("archive", "rotate-names", arch, "1", rotated)
+        assert r.returncode == 0, r.stdout + r.stderr
+        out4 = os.path.join(root, "rot_notes.txt")
+        r = run("archive", "extract", rotated, "notes.txt", out4)
+        assert r.returncode == 0, r.stdout + r.stderr
+        with open(out4, "rb") as f:
+            assert f.read() != b"keep me verbatim", "notes.txt should now map to a different payload"
+        r = run("archive", "rotate-names", arch, "0", rotated)
+        assert r.returncode != 0, r.stdout
+
     print("cli-check: all cases passed")
 
 

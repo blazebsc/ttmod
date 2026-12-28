@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.8 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.9 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -277,6 +277,10 @@ ttmod_apply_sanitizers(ttmod_framework)
   # Runtime intro-skip: generates its payloads from the player's own archives
   # at init (no game content in the repo). Links vendored miniz for inflate/deflate.
   ttmod_add_example_plugin(skip_intro skip-intro OUTPUT_NAME skip-title LINKS miniz)
+  # Deep content generators (voice-name rotation, model/prop swap) reading
+  # the player's own archives via core ttarch reader/writer.
+  ttmod_add_example_plugin(voice_gremlin voice-gremlin LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(model_chaos model-chaos LINKS miniz ttmod_core)
   # Capability probes (2026-12): mixed-demo (register_api from Lua),
   # chunk-ticker (queue_ui_chunk from a plugin thread).
   ttmod_add_example_plugin(mixed_demo mixed-demo OUTPUT_NAME mixed-demo)

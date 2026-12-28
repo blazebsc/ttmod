@@ -1,0 +1,17 @@
+{
+    "id": "voice.gremlin",
+    "name": "Voice Gremlin (Episode 1)",
+    "version": "1.0.0",
+    "description":
+        "Scrambles Episode 1 voice lines: regenerates a name-rotated copy of Minecraft101_voice.ttarch2 from your own archive at load (no game content shipped).",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/voice-gremlin.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Minecraft101_voice.ttarch2": "files/archives/MCSM_pc_Minecraft101_voice.ttarch2"
+    },
+    "license": "MIT"
+}
