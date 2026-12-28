@@ -102,5 +102,61 @@ int cmd_archive(int argc, char** argv) {
         std::printf("replaced %s in %s -> %s\n", argv[2], argv[1], argv[4]);
         return 0;
     }
+    if (sub == "extract-all") {
+        if (argc != 3) return cmd_usage();
+        auto info = ttmod::ttarch_inspect(argv[1]);
+        if (!info.ok()) {
+            std::printf("error: %s\n", info.error().message.c_str());
+            return 1;
+        }
+        std::filesystem::path root(argv[2]);
+        std::error_code ec;
+        std::filesystem::create_directories(root, ec);
+        if (ec) {
+            std::printf("error: cannot create output directory '%s'\n", argv[2]);
+            return 1;
+        }
+        size_t written = 0;
+        for (auto& e : info.value().entries) {
+            // Path hygiene: '/' separators, no absolute/drive/.. components.
+            std::string rel = e.name;
+            for (char& c : rel)
+                if (c == '\\') c = '/';
+            bool bad = rel.empty() || rel[0] == '/' || rel.find(':') != std::string::npos;
+            size_t pos = 0;
+            while (!bad && pos <= rel.size()) {
+                size_t sl = rel.find('/', pos);
+                std::string part = rel.substr(pos, sl == std::string::npos ? std::string::npos : sl - pos);
+                if (part == ".." || part == ".") bad = true;
+                if (sl == std::string::npos) break;
+                pos = sl + 1;
+            }
+            if (bad) {
+                std::printf("error: unsafe entry name '%s' (skipped, aborting)\n", e.name.c_str());
+                return 1;
+            }
+            auto data = ttmod::ttarch_read_inner(argv[1], info.value().data_start + e.offset, e.size);
+            if (!data.ok()) {
+                std::printf("error: cannot read entry '%s'\n", e.name.c_str());
+                return 1;
+            }
+            std::filesystem::path out = root / rel;
+            std::filesystem::create_directories(out.parent_path(), ec);
+            FILE* f = std::fopen(out.string().c_str(), "wb");
+            if (!f) {
+                std::printf("error: cannot write '%s'\n", out.string().c_str());
+                return 1;
+            }
+            size_t w = std::fwrite(data.value().data(), 1, data.value().size(), f);
+            std::fclose(f);
+            if (w != data.value().size()) {
+                std::printf("error: short write '%s'\n", out.string().c_str());
+                return 1;
+            }
+            ++written;
+        }
+        std::printf("extracted %zu entries from %s to %s\n", written, argv[1], argv[2]);
+        return 0;
+    }
     return cmd_usage();
 }

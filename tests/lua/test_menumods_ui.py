@@ -692,6 +692,16 @@ assert(nrec('pop') == 2 and nrec('create|ui_menu_options') == 1, 'pick pops pick
 setter_log = {}
 Menu_Mods_SetColor('demo.config', 'accent', 'blue')
 assert(#setter_log == 0, 'non-hex refused')
+-- mod-added UI rows (ttmod.ui.menu_button) render above mods and call ttmod_menu_ui_click
+calls = {}
+ttmod_ui_rows = { { id = 'ui7', label = 'My Button' } }
+Menu_Mods_Show()
+local found_ui = false
+for _, c in ipairs(calls) do
+  if c:find('add|uibtn_ui7', 1, true) and c:find('ttmod_menu_ui_click("ui7")', 1, true) then found_ui = true end
+end
+assert(found_ui, 'mod UI row rendered with click bridge')
+ttmod_ui_rows = nil
 -- unknown mod is a safe no-op (trace logs don't count)
 calls = {}
 Menu_Mods_Select('nope')

@@ -29,9 +29,9 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.7** (2026-12-28; script callbacks + events/timers/input,
-  shared game values across TTMod Lua and game Lua hooks; tag push
-  publishes through `.github/workflows/release.yml`),
+- Version **0.17.8** (2026-12-28; built-in gameplay events/state, UI
+  menu rows, event.emit, input combos/is_down, archive extract-all, wacky
+  example mods; tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -40,6 +40,34 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-28 gameplay events/state, UI rows, input polish, wacky mods (0.17.8)
+
+- Built-in game-Lua hooks (`kBuiltinGameEvents`, installed on every captured
+  state via menumods_register) wrap known engine functions after each
+  script load and emit gameplay events: menu_shown, play_clicked,
+  exit_clicked, saves_opened, options_opened, store_opened,
+  episode_select_opened, episode_start, scene_changed, scene_hidden,
+  save_slot_changed, choice_made (best-effort PlayerChoice_Get). They also
+  mirror `state.screen`, `state.last_scene`, `state.episode`, `state.choice`,
+  `state.save_slot` into the shared KV; `ttmod.game.state()` now includes
+  `screen`, `last_scene`, `episode`, `choice`, `save_slot`.
+- `ttmod_events` generic: any `ttmod.events.on(name, fn)` accepted;
+  `ttmod.events.emit(name, value)` for inter-mod signalling; game Lua
+  `ttmod_emit(name, value)` C closure; pump dispatches all events.
+- UI API: `ttmod.ui.menu_button(label, fn)` adds a button row to the Mods
+  list; `remove_button(token)` removes it; click bridges via
+  `ttmod_menu_ui_click` + `ttmod_ui_rows` literal injected on refresh.
+- Input polish: combos (`ctrl+f6`), mouse buttons (mouse1..5), focus gate
+  (only while game window foreground), `ttmod.input.is_down(key)`.
+- Content: `ttmod archive extract-all <ttarch2> <dir>` (path-safe).
+- Wacky examples added: menu-gremlin, auto-play, chaos-button,
+  hotkey-chaos, echo-pocalypse, scene-shouter (not staged to the game's
+  mods; `ttmod check` clean on all six).
+- Live headless proof: `live.test: captured custom.ping=from-timer`,
+  `captured scene_changed=test_scene` (via game Lua `ttmod_emit`),
+  combo bind token 4, ui button token 5, `state.screen`/`last_scene`
+  exposed; 11 scripts ran 0 failed; menumods_ui stub test covers UI rows.
 
 ## 2026-12-28 script callbacks, events/timers/input, shared game values (0.17.7)
 

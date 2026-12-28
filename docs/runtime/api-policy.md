@@ -37,9 +37,10 @@ implementation detail.
   shape (counters stable; new fields may append), cache internals,
   `TTMOD_SCRIPT_HOOKS` script-load hook convention (telltale-lua, including
   `"*"` observer callbacks), `ttmod.game.on_script`, `ttmod.apis.get/list`,
-  `ttmod.events.on/off`, `ttmod.scheduler.after/every/cancel`,
-  `ttmod.input.bind/unbind`, `ttmod.game.get/set` (with `ttmod_kv_get/set`
-  in game Lua) script bindings.
+  `ttmod.events.on/off/emit`, `ttmod.scheduler.after/every/cancel`,
+  `ttmod.input.bind/unbind/is_down`, `ttmod.ui.menu_button/remove_button`,
+  `ttmod.game.get/set` (with `ttmod_kv_get/set` in game Lua) script
+  bindings and built-in gameplay events/state keys.
 - INTERNAL: IAT/detour mechanics, unpack timing, RVA tables, exit-dump format.
 
 ## Rules

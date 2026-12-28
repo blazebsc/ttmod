@@ -1,0 +1,18 @@
+{
+    "id": "menu.gremlin",
+    "name": "Menu Gremlin",
+    "version": "1.0.0",
+    "description":
+        "Swaps the main-menu button labels (Play/Exit, Save Files/Settings, Account/Stats) while leaving the callbacks intact.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "telltale-lua"
+    ],
+    "entrypoints": {
+        "telltale-lua": "game.lua"
+    },
+    "license": "MIT"
+}

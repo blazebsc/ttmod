@@ -1458,6 +1458,14 @@ function Menu_Mods_Show()
             if cur == nil or cur == '' then cur = '(none)' end
             setlabel(pr, 'Profile: ' .. tostring(cur) .. ' - tap to switch')
         end
+        if ttmod_ui_rows ~= nil then
+            for i = 1, #ttmod_ui_rows do
+                local u = ttmod_ui_rows[i]
+                local r = Menu_Add(ListButton, 'uibtn_' .. tostring(u.id), 'label_OK',
+                    'if ttmod_menu_ui_click then ttmod_menu_ui_click("' .. cbquote(u.id) .. '") end')
+                setlabel(r, tostring(u.label))
+            end
+        end
         if data == nil or data.mods == nil or #data.mods == 0 then
             local r = Menu_Add(ListButton, 'nomods', 'label_OK', 'Menu_Mods_Noop()')
             setlabel(r, 'No mods installed')

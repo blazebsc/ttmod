@@ -172,6 +172,8 @@ void bridge_run_chunk(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pcal
 }
 
 // ttmod_menu_refresh(): rebuild the ttmod_menu literal on this state.
+static std::string lua_quote(const std::string& s); // defined below (KV bridge)
+
 static int __cdecl fn_refresh(lua_State* L) {
     if (!g_loadstring || !g_pcallk || !g_gettop) return 0;
     unsigned seq = (unsigned)InterlockedIncrement(&g_seq);
@@ -198,6 +200,18 @@ static int __cdecl fn_refresh(lua_State* L) {
     }
     std::string chunk = ttmod::build_menu_literal(snap, seq, meta);
     bridge_run_chunk(L, g_loadstring, g_pcallk, g_gettop, g_setglobal, g_tolstring, "refresh", chunk.c_str());
+    {
+        // Mod-added extra rows (ttmod.ui.menu_button): id + label table the
+        // Mods list Populate renders above the installed mods.
+        auto rows = ttmod_win::script_runtime_ui_rows();
+        std::string s = "ttmod_ui_rows = {";
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (i) s += ",";
+            s += "{id=" + lua_quote(rows[i].first) + ",label=" + lua_quote(rows[i].second) + "}";
+        }
+        s += "}";
+        bridge_run_chunk(L, g_loadstring, g_pcallk, g_gettop, g_setglobal, g_tolstring, "ui-rows", s.c_str());
+    }
     char m[128]; // menu opens are rare; one line each is fine
     snprintf(m, sizeof m, "menumods: refresh seq=%u mods=%u", seq, (unsigned)snap.size());
     emit(m);
@@ -351,6 +365,54 @@ bool menumods_palette_open() {
     return g_palette_open != 0;
 }
 
+// ttmod_emit(name, arg): game-Lua hooks report a named event to the script
+// runtime (delivered to TTMod Lua/Luau ttmod.events.on subscribers).
+static int __cdecl fn_emit(lua_State* L) {
+    const char* name = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    const char* arg = g_tolstring ? g_tolstring(L, 2, nullptr) : nullptr;
+    if (name && name[0]) ttmod_win::script_runtime_notify_event(name, arg ? arg : "");
+    return 0;
+}
+
+// ttmod_menu_ui_click(id): menu callback for mod-added Mods-menu rows.
+static int __cdecl fn_ui_click(lua_State* L) {
+    const char* id = g_tolstring ? g_tolstring(L, 1, nullptr) : nullptr;
+    if (id && id[0]) ttmod_win::script_runtime_ui_click(id);
+    return 0;
+}
+
+// Built-in game-Lua hooks (bare environment: only core Lua syntax). On every
+// script load they wrap known engine functions once, emitting gameplay events
+// (ttmod_emit -> pump -> ttmod.events) and mirroring a few gameplay values
+// into the shared KV store (state.screen / state.last_scene / state.episode /
+// state.choice / state.save_slot) for ttmod.game.state() / ttmod.game.get().
+static const char* const kBuiltinGameEvents =
+    "if _TTMOD_BUILTIN_EVENTS == nil then _TTMOD_BUILTIN_EVENTS = true "
+    "TTMOD_SCRIPT_HOOKS = TTMOD_SCRIPT_HOOKS or {} "
+    "local function add(k, f) local l = TTMOD_SCRIPT_HOOKS[k]; if l == nil then l = {}; TTMOD_SCRIPT_HOOKS[k] = l end; "
+    "l[#l + 1] = f end "
+    "local function ev(n, a) if ttmod_emit ~= nil then ttmod_emit(n, a or \"\") end end "
+    "local function kv(k, a) if a ~= nil and ttmod_kv_set ~= nil then ttmod_kv_set(k, a) end end "
+    "local function wrap(g, e, k, f) if _ENV[g] ~= nil and _ENV[\"__ttw_\" .. g] == nil then "
+    "_ENV[\"__ttw_\" .. g] = true local o = _ENV[g] "
+    "_ENV[g] = function(...) local a = ... if e ~= nil then ev(e, a or \"\") end "
+    "if k ~= nil then kv(k, f or a) end return o(...) end end end "
+    "add(\"*\", function() "
+    "wrap(\"Menu_Main\", \"menu_shown\", \"state.screen\", \"main\") "
+    "wrap(\"Menu_Main_Play\", \"play_clicked\", \"state.screen\", \"play\") "
+    "wrap(\"Menu_Main_Exit\", \"exit_clicked\", \"state.screen\", \"exit\") "
+    "wrap(\"Menu_Saves\", \"saves_opened\", \"state.screen\", \"saves\") "
+    "wrap(\"Menu_Options\", \"options_opened\", \"state.screen\", \"options\") "
+    "wrap(\"Menu_Store\", \"store_opened\", \"state.screen\", \"store\") "
+    "wrap(\"Menu_EpisodeSelect\", \"episode_select_opened\", \"state.screen\", \"episode_select\") "
+    "wrap(\"Menu_StartEpisode\", \"episode_start\", \"state.episode\", nil) "
+    "wrap(\"SubProject_StartEpisode\", \"episode_start\", \"state.episode\", nil) "
+    "wrap(\"SceneOpen\", \"scene_changed\", \"state.last_scene\", nil) "
+    "wrap(\"SceneHide\", \"scene_hidden\", \"state.last_scene\", nil) "
+    "wrap(\"SaveLoad_SetSlot\", \"save_slot_changed\", \"state.save_slot\", nil) "
+    "wrap(\"PlayerChoice_Get\", \"choice_made\", \"state.choice\", nil) "
+    "end) end";
+
 // Shared game-value bridge for game Lua hooks: ttmod_kv_get("key") returns
 // the string set by ttmod.game.set (or by another hook via ttmod_kv_set);
 // missing keys return nil (0 results from a C function). Values are stored in
@@ -454,6 +516,8 @@ void menumods_register(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pca
     reg_fn(L, pushcclosure, setglobal, fn_palette, "ttmod_menu_palette");
     reg_fn(L, pushcclosure, setglobal, fn_kv_get, "ttmod_kv_get");
     reg_fn(L, pushcclosure, setglobal, fn_kv_set, "ttmod_kv_set");
+    reg_fn(L, pushcclosure, setglobal, fn_emit, "ttmod_emit");
+    reg_fn(L, pushcclosure, setglobal, fn_ui_click, "ttmod_menu_ui_click");
     // Replay plugin chunks ON THE MENU STATE. The LoadResource drain already ran
     // them, but on the engine state (_engine.lua et al) - a different lua_State.
     // Globals a plugin sets (TTMOD_ACCENT, ...) therefore never reach the state
@@ -476,6 +540,7 @@ void menumods_register(lua_State* L, LuaLoadstringFn loadstring, LuaPcallkFn pca
                              "TTMOD_PROBE_PROPS = 1");
         }
     }
+    bridge_run_chunk(L, g_loadstring, g_pcallk, g_gettop, g_setglobal, g_tolstring, "game-events", kBuiltinGameEvents);
     bridge_run_chunk(L, g_loadstring, g_pcallk, g_gettop, g_setglobal, g_tolstring, "ui-defs", kMenuModsUi);
     emit("menumods: ui registered on state");
 }

@@ -169,17 +169,33 @@ writes are invisible to other mods, `ttmod.*` is shared.
   Same `game.lua` gate; sugar over `TTMOD_SCRIPT_HOOKS` below;
   `ttmod.events.on("script_loaded", fn)` → callback gets the lowercase
   script basename whenever any game `.lua` script loads; returns a token
-  for `ttmod.events.off(token)`; `ttmod.scheduler.after(seconds, fn)` /
+  for `ttmod.events.off(token)`. Any event name works; built-in gameplay
+  events: `script_loaded`, `menu_shown`, `play_clicked`, `exit_clicked`,
+  `saves_opened`, `options_opened`, `store_opened`,
+  `episode_select_opened`, `episode_start`, `scene_changed`,
+  `scene_hidden`, `save_slot_changed`, `choice_made` (best-effort);
+  `ttmod.events.emit(name, value)` fires a custom event to all
+  `events.on` subscribers (inter-mod signalling); callbacks run on the
+  script pump thread; `ttmod.scheduler.after(seconds, fn)` /
   `every(seconds, fn)` → timer callbacks (token for
   `ttmod.scheduler.cancel(token)`); `ttmod.input.bind(key, fn)` → hotkey
-  on key-down (`f1`..`f12`, `a`..`z`, `0`..`9`, `space`, `enter`, `esc`,
-  `tab`, `shift`, `ctrl`, `alt`, arrows; token for
-  `ttmod.input.unbind(token)`); `ttmod.game.get(key)` /
+  on key-down (single keys or combos like `"ctrl+f6"`; supports `f1`..`f12`,
+  `a`..`z`, `0`..`9`, `space`, `enter`, `esc`, `tab`, `shift`, `ctrl`,
+  `alt`, arrows, `mouse1`..`mouse5`; fires only while the game window is
+  foreground; token for `ttmod.input.unbind(token)`);
+  `ttmod.input.is_down(key)` → true while the key/combo is held;
+  `ttmod.ui.menu_button(label, fn)` → adds a button row to the Mods menu
+  (fn runs when clicked; token for `ttmod.ui.remove_button(token)`);
+  `ttmod.game.get(key)` /
   `ttmod.game.set(key, value)` → shared game values (strings; numbers/
   booleans stored as text) also readable/writable from game Lua hooks as
-  `ttmod_kv_get("key")` / `ttmod_kv_set("key", "value")`;
-  callbacks run on the script pump thread (not the game thread; never
-  block); `ttmod.apis.get(id)` / `ttmod.apis.list()` → declared native API
+  `ttmod_kv_get("key")` / `ttmod_kv_set("key", "value")`; built-in
+  gameplay state keys (updated by the built-in game hooks and also exposed
+  as `ttmod.game.state().screen/.last_scene/.episode/.choice/.save_slot`):
+  `state.screen`, `state.last_scene`, `state.episode`, `state.choice`,
+  `state.save_slot`; game Lua hooks can also report events with
+  `ttmod_emit(name, value)`; callbacks run on the script pump thread (not
+  the game thread; never block); `ttmod.apis.get(id)` / `ttmod.apis.list()` → declared native API
   versions per installed mod (`name -> version`; get returns nil for an
   unknown id, list includes mods with at least one declared API) - **gated**
   on `"mods.read"`;

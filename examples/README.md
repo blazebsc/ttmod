@@ -20,6 +20,17 @@ in a checkout root generates fresh starters from `templates/`).
 | Recolour the Mods menu | `menu-theme/` | menu text tinted per `config/menu.theme.json` |
 | Skip the intro screens | `skip-intro/` | straight to main menu (~1 s) |
 
+## Wacky & deep (change the game hard — not auto-installed)
+
+| Mod | What it does deep |
+|---|---|
+| `menu-gremlin/` | Wraps `Menu_Add` after `Menu.lua` loads and swaps the main-menu button labels (Play/Exit, Saves/Settings, Account/Stats). |
+| `auto-play/` | Wraps `Menu_Main` and immediately calls `Menu_Main_Play()` every time the main menu is built (once per Lua world). |
+| `chaos-button/` | Adds a CHAOS BUTTON row to the Mods menu; each click scrambles shared game state, emits events and injects game Lua. |
+| `hotkey-chaos/` | `ctrl+f6` / `f7` combos bump shared state, emit events, inject game Lua, and demo `input.is_down`. |
+| `echo-pocalypse/` | Self-amplifying timer → event → state feedback loop that stops itself at 8 echoes. |
+| `scene-shouter/` | Listens to built-in gameplay events (`menu_shown`, `play_clicked`, `saves_opened`, `episode_start`, `scene_changed`, `choice_made`) and mirrors them to the log + shared state. |
+
 ## Probes (CI fixtures, not starters)
 
 `chunk-ticker`, `telltale-watch`, `state-snap`, `play-logger`,

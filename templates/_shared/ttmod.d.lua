@@ -41,6 +41,11 @@
 ---@field saves integer
 ---@field others integer
 ---@field save_dir string
+---@field screen string
+---@field last_scene string
+---@field episode string
+---@field choice string
+---@field save_slot string
 
 ---@class TTModGame
 ---@field state fun(): TTModGameState
@@ -49,8 +54,9 @@
 ---@field set fun(key: string, value: string|number|boolean|nil): boolean
 
 ---@class TTModEvents
----@field on fun(event: string, fn: fun(script: string)): integer
+---@field on fun(event: string, fn: fun(value: string)): integer
 ---@field off fun(token: integer): boolean
+---@field emit fun(event: string, value?: string): boolean
 
 ---@class TTModScheduler
 ---@field after fun(seconds: number, fn: fun()): integer
@@ -60,6 +66,7 @@
 ---@class TTModInput
 ---@field bind fun(key: string, fn: fun()): integer
 ---@field unbind fun(token: integer): boolean
+---@field is_down fun(key: string): boolean
 
 ---@class TTModApis
 ---@field get fun(id: string): table<string, string>|nil
@@ -67,6 +74,8 @@
 
 ---@class TTModUi
 ---@field queue fun(source: string): boolean
+---@field menu_button fun(label: string, fn: fun()): integer
+---@field remove_button fun(token: integer): boolean
 
 ---@class TTModFs
 ---@field read fun(rel: string): string

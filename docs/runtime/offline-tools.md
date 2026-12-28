@@ -14,17 +14,19 @@ first-seen resdesc/archive/save lists. Proven identical output on a real
 400-open log. Routes through the same single classifier
 (`logmap_feed()` → `classify_category()`), so replays agree with live counts.
 
-## `ttmod archive list|extract|replace <file.ttarch2> ...`
+## `ttmod archive list|extract|replace|extract-all <file.ttarch2> ...`
 Archive tooling on the core TTARCH2 reader/writer (`ttmod/ttarch.hpp` +
 `ttmod/ttarch_write.hpp`, shared with foreign auto-import):
 `list` prints container type/version and every entry (`size name`);
 `extract <archive> <entry> <out>` writes one payload to an explicit file;
 `replace <archive> <entry> <replacement> <out.ttarch2>` rebuilds the
 archive with one payload swapped (all other entries, gaps and tail copied
-verbatim; writes `<out>.ttmod-tmp` then renames). Verified on the
-`FakeA.ttarch2` fixture (3 entries; replace/extract round-trip) and the
-retail MCSM1 `MCSM_pc_Menu_data.ttarch2` (456 entries). Content-authoring
-only; never modifies the input archive or game files.
+verbatim; writes `<out>.ttmod-tmp` then renames);
+`extract-all <archive> <dir>` writes every entry into a fresh directory
+(path-safe: unsafe entry names abort). Verified on the `FakeA.ttarch2`
+fixture (3 entries; replace/extract/extract-all round-trip) and the retail
+MCSM1 `MCSM_pc_Menu_data.ttarch2` (456 entries). Content-authoring only;
+never modifies the input archive or game files.
 
 ## `ttmod package ...`, `ttmod detect`, `ttmod mods ...`
 Dev/advanced CLI (normal users never need it): create/validate/info packages,

@@ -1,0 +1,18 @@
+{
+    "id": "scene.shouter",
+    "name": "Scene Shouter",
+    "version": "1.0.0",
+    "description":
+        "Listens to built-in gameplay events (menu_shown, play_clicked, scene_changed, episode_start, choice_made) and mirrors them into the log and shared state.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "license": "MIT"
+}

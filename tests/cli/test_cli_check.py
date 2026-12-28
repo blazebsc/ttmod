@@ -130,6 +130,19 @@ def main():
         r = run("archive", "replace", arch, "missing-entry", rep, rebuilt)
         assert r.returncode != 0, r.stdout
 
+        # 10. archive extract-all (all entries, path-safe)
+        outdir = os.path.join(root, "extracted")
+        r = run("archive", "extract-all", arch, outdir)
+        assert r.returncode == 0 and "extracted 3 entries" in r.stdout, r.stdout + r.stderr
+        for name, want in (("notes.txt", b"keep me verbatim"),
+                           ("skM1_test_head.d3dmesh", None),
+                           ("skM1_test_torso.d3dmesh", None)):
+            p = os.path.join(outdir, name)
+            assert os.path.exists(p), p
+            if want is not None:
+                with open(p, "rb") as f:
+                    assert f.read() == want, name
+
     print("cli-check: all cases passed")
 
 

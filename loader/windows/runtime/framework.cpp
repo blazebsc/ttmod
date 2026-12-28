@@ -755,6 +755,16 @@ static ttmod::Result<ttmod::Value> script_game_state(ttmod::CallCtx&) {
     fields->emplace_back("saves", ttmod::Value::number(s.saves_observed));
     fields->emplace_back("others", ttmod::Value::number(s.others_opened));
     fields->emplace_back("save_dir", ttmod::Value::string(s.save_dir));
+    std::string v;
+    auto add_state = [&](const char* name, const char* key) {
+        if (ttmod_win::script_runtime_game_get(key, &v)) fields->emplace_back(name, ttmod::Value::string(v));
+        else fields->emplace_back(name, ttmod::Value::string(""));
+    };
+    add_state("screen", "state.screen");
+    add_state("last_scene", "state.last_scene");
+    add_state("episode", "state.episode");
+    add_state("choice", "state.choice");
+    add_state("save_slot", "state.save_slot");
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::object(fields));
 }
 // ttmod.config.get/set: the CALLING mod's own config (schema from its
@@ -1012,8 +1022,18 @@ static ttmod::Result<ttmod::Value> script_events_on(ttmod::CallCtx& c) {
     int tok = ttmod_win::script_runtime_events_on(ev, vm, cb.value());
     if (tok <= 0)
         return ttmod::Result<ttmod::Value>::fail(
-            ttmod::Error{"events", "on", ttmod::errcat::kType, "unknown event (supported: script_loaded)"});
+            ttmod::Error{"events", "on", ttmod::errcat::kType, "invalid event name"});
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
+}
+// ttmod.events.emit(name, arg): fire an event to ttmod.events.on subscribers
+// (any mod; inter-mod signalling; callbacks run on the pump thread).
+static ttmod::Result<ttmod::Value> script_events_emit(ttmod::CallCtx& c) {
+    std::string name = c.arg_str(0);
+    if (name.empty() || name.size() > 64 || name.rfind("__", 0) == 0)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"events", "emit", ttmod::errcat::kType, "invalid event name"});
+    ttmod_win::script_runtime_notify_event(name, c.arg_str(1));
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::boolean(true));
 }
 // ttmod.events.off(token) / scheduler.cancel(token) / input.unbind(token).
 static ttmod::Result<ttmod::Value> script_cancel_token(ttmod::CallCtx& c) {
@@ -1056,6 +1076,26 @@ static ttmod::Result<ttmod::Value> script_input_bind(ttmod::CallCtx& c) {
         return ttmod::Result<ttmod::Value>::fail(
             ttmod::Error{"input", "bind", ttmod::errcat::kType,
                          "unknown key name (f1..f12, a..z, 0..9, space, enter, esc, tab, shift, ctrl, alt, arrows)"});
+    return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
+}
+// ttmod.input.is_down("ctrl+f6"): true while every key in the combo is held.
+static ttmod::Result<ttmod::Value> script_input_is_down(ttmod::CallCtx& c) {
+    return ttmod::Result<ttmod::Value>::ok(
+        ttmod::Value::boolean(ttmod_win::script_runtime_input_is_down(c.arg_str(0))));
+}
+// ttmod.ui.menu_button(label, fn): adds a button row to the Mods list screen;
+// fn runs (pump thread) when clicked. Returns a token for ui.remove_button.
+static ttmod::Result<ttmod::Value> script_ui_menu_button(ttmod::CallCtx& c) {
+    std::string label = c.arg_str(0);
+    auto cb = c.take_callback(1);
+    if (!cb.ok()) return ttmod::Result<ttmod::Value>::fail(cb.error());
+    ttmod::ScriptVm* vm = c.callback_vm();
+    if (!vm)
+        return ttmod::Result<ttmod::Value>::fail(ttmod::Error{"ui", "menu_button", ttmod::errcat::kIO, "no script VM"});
+    int tok = ttmod_win::script_runtime_ui_add(label, vm, cb.value());
+    if (tok <= 0)
+        return ttmod::Result<ttmod::Value>::fail(
+            ttmod::Error{"ui", "menu_button", ttmod::errcat::kRange, "invalid label or callback"});
     return ttmod::Result<ttmod::Value>::ok(ttmod::Value::number(tok));
 }
 // ttmod.game.get(key) / ttmod.game.set(key, value): shared gameplay values
@@ -1107,12 +1147,16 @@ static const ttmod::BindingDesc kScriptBindings[] = {
     {"game", "set", &script_game_set, 2, 2},
     {"events", "on", &script_events_on, 2, 2},
     {"events", "off", &script_cancel_token, 1, 1},
+    {"events", "emit", &script_events_emit, 1, 2},
     {"scheduler", "after", &script_scheduler_after, 2, 2},
     {"scheduler", "every", &script_scheduler_every, 2, 2},
     {"scheduler", "cancel", &script_cancel_token, 1, 1},
     {"input", "bind", &script_input_bind, 2, 2},
     {"input", "unbind", &script_cancel_token, 1, 1},
+    {"input", "is_down", &script_input_is_down, 1, 1},
     {"ui", "queue", &script_ui_queue, 1, 1},
+    {"ui", "menu_button", &script_ui_menu_button, 2, 2},
+    {"ui", "remove_button", &script_cancel_token, 1, 1},
     {"apis", "get", &script_apis_get, 1, 1},
     {"apis", "list", &script_apis_list, 0, 0},
     {"fs", "read", &script_fs_read, 1, 1},

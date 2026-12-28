@@ -1,0 +1,18 @@
+{
+    "id": "auto.play",
+    "name": "Auto Play",
+    "version": "1.0.0",
+    "description":
+        "Hijacks Menu_Main and immediately invokes Menu_Main_Play every time the main menu is constructed (once per Lua world).",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "telltale-lua"
+    ],
+    "entrypoints": {
+        "telltale-lua": "game.lua"
+    },
+    "license": "MIT"
+}

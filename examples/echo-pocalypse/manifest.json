@@ -1,0 +1,18 @@
+{
+    "id": "echo.pocalypse",
+    "name": "Echo-pocalypse",
+    "version": "1.0.0",
+    "description":
+        "A self-amplifying event loop: every 0.25 s emits an echo event, counts the echoes in shared game state, and stops itself after 8.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "license": "MIT"
+}

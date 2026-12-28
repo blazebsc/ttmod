@@ -1,0 +1,21 @@
+{
+    "id": "chaos.button",
+    "name": "Chaos Button",
+    "version": "1.0.0",
+    "description":
+        "Adds a CHAOS BUTTON row to the Mods menu: scrambles shared game state, fires events and injects game Lua.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "permissions": [
+        "game.lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "license": "MIT"
+}

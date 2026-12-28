@@ -1,0 +1,21 @@
+{
+    "id": "hotkey.chaos",
+    "name": "Hotkey Chaos",
+    "version": "1.0.0",
+    "description":
+        "ctrl+f6 / f7 hotkeys bump shared game values, emit chaos events and inject game Lua via ttmod.ui.queue.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "permissions": [
+        "game.lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "license": "MIT"
+}
