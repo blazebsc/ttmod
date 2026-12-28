@@ -1,0 +1,14 @@
+{
+    "id": "hotkey.screenshot",
+    "name": "Screenshot Hotkey",
+    "version": "1.0.0",
+    "description":
+        "Press F12 while the game is focused to save a BMP screenshot to <game>/screenshots/ (no game content shipped).",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/screenshot-hotkey.dll",
+    "arch": "x86",
+    "license": "MIT"
+}

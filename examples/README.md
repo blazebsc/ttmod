@@ -32,6 +32,20 @@ in a checkout root generates fresh starters from `templates/`).
 | `scene-shouter/` | Listens to built-in gameplay events (`menu_shown`, `play_clicked`, `saves_opened`, `episode_start`, `scene_changed`, `choice_made`) and mirrors them to the log + shared state. |
 | `voice-gremlin/` | Deep content: at load, regenerates a name-rotated copy of the player's `MCSM_pc_Minecraft101_voice.ttarch2` (every voice line resolves to the next FSB5 payload) and overrides it. No game content shipped. |
 | `model-chaos/` | Deep content: swaps `skM1_jesse.prop/.skl` with `skM1_axel.prop/.skl` inside the player's Episode 1 data archive at load and overrides it (Jesse becomes Axel). No game content shipped. |
+| `voice-clone/` | Deep content: maps every Episode 1 voice line ID to ONE FSB5 payload (all dialogue becomes the same line). |
+| `texture-roulette/` | Deep content: rotates `.d3dtx` entry names inside `Menu_txmesh` (every texture slot shows another texture's image; 168 MB stored archive). |
+| `pink-out/` | Deep content: replaces every `.d3dtx` in `Menu_txmesh` with one generated solid-magenta BGRA texture. |
+| `mesh-clone/` | Deep content: maps every `.d3dmesh` in Episode 1's `txmesh` to one small mesh payload (geometry everywhere clones). |
+| `char-roulette/` | Deep content: rotates `skM1_*.prop` names among character prop rows so characters spawn with each other's props. |
+
+## Useful mods
+
+| Mod | What it does |
+|---|---|
+| `save-backup/` | Copies `Documents\Telltale Games\Minecraft - Story Mode` into `<mod>/backups/<timestamp>/` on every launch and keeps the newest 5. |
+| `screenshot-hotkey/` | F12 (while focused) saves `screenshots/screenshot-<timestamp>.bmp` via GDI BitBlt. |
+| `mods-menu-hotkey/` | F10 queues `Menu_Mods()` on a menu state. |
+| `session-tracker/` | Persists launches / Play clicks / seconds in config, timer ticks every 30 s, plus a "Session Stats" Mods-menu button. |
 
 ## Probes (CI fixtures, not starters)
 

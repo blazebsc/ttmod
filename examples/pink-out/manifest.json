@@ -1,0 +1,17 @@
+{
+    "id": "pink.out",
+    "name": "Pink Out (Menu Textures)",
+    "version": "1.0.0",
+    "description":
+        "Paints every .d3dtx texture in Menu_txmesh solid magenta by rebuilding the archive with one generated pink texture payload.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/pink-out.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Menu_txmesh.ttarch2": "files/archives/MCSM_pc_Menu_txmesh.ttarch2"
+    },
+    "license": "MIT"
+}

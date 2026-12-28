@@ -1,0 +1,17 @@
+{
+    "id": "voice.clone",
+    "name": "Copycat Voices (Ep1)",
+    "version": "1.0.0",
+    "description":
+        "Every voice line in Episode 1 plays the SAME line: regenerates Minecraft101_voice.ttarch2 with all voice IDs mapped to one FSB5 payload.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/voice-clone.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Minecraft101_voice.ttarch2": "files/archives/MCSM_pc_Minecraft101_voice.ttarch2"
+    },
+    "license": "MIT"
+}

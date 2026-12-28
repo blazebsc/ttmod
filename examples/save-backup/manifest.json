@@ -1,0 +1,14 @@
+{
+    "id": "save.backup",
+    "name": "Save Backup",
+    "version": "1.0.0",
+    "description":
+        "Copies your save folder (Telltale Games/Minecraft - Story Mode) into a timestamped backup in this mod's folder on every launch; keeps the latest 5 backups.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/save-backup.dll",
+    "arch": "x86",
+    "license": "MIT"
+}

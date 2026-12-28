@@ -1,0 +1,17 @@
+{
+    "id": "char.roulette",
+    "name": "Character Roulette (Ep1)",
+    "version": "1.0.0",
+    "description":
+        "Rotates skM1_*.prop character prop names among all character prop rows so characters spawn with each other's props.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/char-roulette.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Minecraft101_data.ttarch2": "files/archives/MCSM_pc_Minecraft101_data.ttarch2"
+    },
+    "license": "MIT"
+}

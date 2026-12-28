@@ -1,0 +1,17 @@
+{
+    "id": "mesh.clone",
+    "name": "Mesh Clone (Ep1 Geometry)",
+    "version": "1.0.0",
+    "description":
+        "Maps every .d3dmesh entry in Episode 1's txmesh archive to one mesh payload, cloning geometry everywhere.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/mesh-clone.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Minecraft101_txmesh.ttarch2": "files/archives/MCSM_pc_Minecraft101_txmesh.ttarch2"
+    },
+    "license": "MIT"
+}

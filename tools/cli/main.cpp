@@ -26,7 +26,7 @@ int cmd_usage() {
               "  archive replace <file.ttarch2> <entry> <replacement> <out.ttarch2>\n"
               "  archive extract-all <file.ttarch2> <out-dir>\n"
               "  archive swap <file.ttarch2> <entryA> <entryB> <out.ttarch2>\n"
-              "  archive rotate-names <file.ttarch2> <shift> <out.ttarch2>\n"
+              "  archive rotate-names <file.ttarch2> <shift> <out.ttarch2> [suffix]\n"
               "  map <ttmod.log>\n"
               "  new <id> <dir> [--kind lua|luau|game|plugin|content]\n"
               "  check <moddir>\n"

@@ -1,0 +1,47 @@
+{
+    "id": "session.tracker",
+    "name": "Session Tracker",
+    "version": "1.0.0",
+    "description":
+        "Counts launches, Play clicks and total play seconds; counters appear in the Mods menu config and a Session Stats button logs them.",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "config": [
+        {
+            "key": "launches",
+            "type": "int",
+            "label": "Launches",
+            "default": 0,
+            "min": 0,
+            "max": 1000000,
+            "step": 1
+        },
+        {
+            "key": "plays",
+            "type": "int",
+            "label": "Play clicks",
+            "default": 0,
+            "min": 0,
+            "max": 1000000,
+            "step": 1
+        },
+        {
+            "key": "seconds",
+            "type": "int",
+            "label": "Play seconds",
+            "default": 0,
+            "min": 0,
+            "max": 100000000,
+            "step": 1
+        }
+    ],
+    "license": "MIT"
+}

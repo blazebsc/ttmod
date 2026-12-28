@@ -1,0 +1,17 @@
+{
+    "id": "texture.roulette",
+    "name": "Texture Roulette (Menu)",
+    "version": "1.0.0",
+    "description":
+        "Rotates all texture (.d3dtx) name mappings inside Menu_txmesh so every texture slot loads a different texture's image.",
+    "api": 1,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "plugin": "plugins/texture-roulette.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Menu_txmesh.ttarch2": "files/archives/MCSM_pc_Menu_txmesh.ttarch2"
+    },
+    "license": "MIT"
+}

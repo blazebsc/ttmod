@@ -152,24 +152,35 @@ bool copy_inner_slice(Writer& w, const std::string& src, uint64_t data_from, uin
 
 } // namespace
 
-bool ttarch_rotate_names(const std::string& src, const fs::path& dst, const TtarchInfo& info, size_t shift) {
+bool ttarch_rotate_names(const std::string& src, const fs::path& dst, const TtarchInfo& info, size_t shift,
+                         const std::string& prefix, const std::string& suffix) {
     const size_t n = info.entries.size();
-    if (n == 0) return false;
-    shift %= n;
+    std::vector<size_t> ids;
+    const std::string pf = lower_of(prefix), sf = lower_of(suffix);
+    for (size_t i = 0; i < n; ++i) {
+        const std::string k = lower_of(info.entries[i].name);
+        if (k.rfind(pf, 0) != 0) continue;
+        if (k.size() < sf.size() || k.compare(k.size() - sf.size(), sf.size(), sf) != 0) continue;
+        ids.push_back(i);
+    }
+    if (ids.size() < 2) return false;
+    shift %= ids.size();
     if (shift == 0) return false;
-    // One inner read: header rewritten in memory, data bytes untouched.
     auto innerr = ttarch_read_inner(src, 0, info.inner_length);
     if (!innerr.ok()) return false;
     std::vector<char> inner = std::move(innerr).value();
     const size_t rows_start = info.version == 3 ? 16 : 12;
     if (rows_start + 28 * n > info.data_start || info.data_start > inner.size()) return false;
-    for (size_t i = 0; i < n; ++i) {
-        const size_t from = (i + shift) % n;
-        // Row name field: two u16 halves at +24 (high) and +26 (low).
-        memcpy(inner.data() + rows_start + 28 * i + 24, inner.data() + rows_start + 28 * from + 24, 4);
+    std::vector<char> names_fields(ids.size() * 4);
+    for (size_t k = 0; k < ids.size(); ++k)
+        memcpy(names_fields.data() + 4 * k, inner.data() + rows_start + 28 * ids[k] + 24, 4);
+    for (size_t k = 0; k < ids.size(); ++k) {
+        const size_t from = (k + shift) % ids.size();
+        memcpy(inner.data() + rows_start + 28 * ids[k] + 24, names_fields.data() + 4 * from, 4);
     }
+    const bool out_stored = info.stored || info.inner_length > (16u << 20);
     Writer w;
-    if (!w.begin(dst, info.stored, info.inner_length)) return false;
+    if (!w.begin(dst, out_stored, info.inner_length)) return false;
     w.write(inner.data(), inner.size());
     return w.finish();
 }
@@ -250,12 +261,35 @@ bool ttarch_swap_entries(const std::string& src, const fs::path& dst, const Ttar
 
 bool ttarch_replace_entries(const std::string& src, const fs::path& dst, const TtarchInfo& info,
                             const std::map<std::string, std::pair<fs::path, uint64_t>>& payload_files) {
-    std::error_code ec;
-    auto header = ttarch_read_inner(src, 0, info.data_start);
-    if (!header.ok()) return false;
-    std::vector<char> hdr = std::move(header).value();
+    // Preload distinct replacement files once (many rows may share one).
+    std::map<std::string, std::vector<char>> payload_bytes;
+    for (auto& [key, path_sz] : payload_files) {
+        FILE* f = file_io::open_read(path_sz.first.string());
+        if (!f) return false;
+        std::vector<char> buf;
+        char block[65536];
+        size_t n;
+        uint64_t total = 0;
+        while ((n = std::fread(block, 1, sizeof block, f)) > 0) {
+            buf.insert(buf.end(), block, block + n);
+            total += n;
+            if (total > (uint64_t)path_sz.second) {
+                std::fclose(f);
+                return false;
+            }
+        }
+        std::fclose(f);
+        if (buf.size() != path_sz.second) return false;
+        payload_bytes[lower_of(key)] = std::move(buf);
+    }
+
+    auto innerr = ttarch_read_inner(src, 0, info.inner_length);
+    if (!innerr.ok()) return false;
+    std::vector<char> inner = std::move(innerr).value();
     size_t rows_start = info.version == 3 ? 16 : 12;
     const size_t n = info.entries.size();
+    if (rows_start + 28 * n > info.data_start || info.data_start > inner.size()) return false;
+    const char* data = inner.data() + info.data_start;
 
     std::vector<size_t> order(n);
     for (size_t i = 0; i < n; ++i) order[i] = i;
@@ -263,16 +297,14 @@ bool ttarch_replace_entries(const std::string& src, const fs::path& dst, const T
               [&](size_t a, size_t b) { return info.entries[a].offset < info.entries[b].offset; });
 
     std::vector<uint64_t> new_off(n, 0);
-    std::vector<uint64_t> new_size(n, 0);
     uint64_t cursor = 0;
     uint64_t prev_end = 0;
     for (size_t idx : order) {
         const auto& e = info.entries[idx];
         cursor += e.offset - prev_end;
         new_off[idx] = cursor;
-        auto it = payload_files.find(lower_of(e.name));
-        new_size[idx] = it != payload_files.end() ? it->second.second : e.size;
-        cursor += new_size[idx];
+        auto it = payload_bytes.find(lower_of(e.name));
+        cursor += it != payload_bytes.end() ? it->second.size() : e.size;
         prev_end = e.offset + e.size;
     }
     uint64_t data_len = info.inner_length - info.data_start;
@@ -280,32 +312,33 @@ bool ttarch_replace_entries(const std::string& src, const fs::path& dst, const T
     uint64_t new_inner_length = info.data_start + cursor + tail_gap;
 
     for (size_t i = 0; i < n; ++i) {
-        char* row = hdr.data() + rows_start + 28 * i;
+        char* row = inner.data() + rows_start + 28 * i;
         for (int b = 0; b < 8; ++b) row[8 + b] = (char)(new_off[i] >> (8 * b));
-        for (int b = 0; b < 4; ++b) row[16 + b] = (char)(new_size[i] >> (8 * b));
+        auto it = payload_bytes.find(lower_of(info.entries[i].name));
+        uint64_t sz = it != payload_bytes.end() ? it->second.size() : info.entries[i].size;
+        for (int b = 0; b < 4; ++b) row[16 + b] = (char)(sz >> (8 * b));
     }
 
+    const bool out_stored = info.stored || info.inner_length > (16u << 20);
     Writer w;
-    if (!w.begin(dst, info.stored, new_inner_length)) return false;
-    w.write(hdr.data(), hdr.size());
+    if (!w.begin(dst, out_stored, new_inner_length)) return false;
+    w.write(inner.data(), info.data_start);
     uint64_t orig_cursor = 0;
+    auto write_gap = [&](uint64_t from, uint64_t len) {
+        if (len) w.write(data + from, (size_t)len);
+    };
     for (size_t idx : order) {
         const auto& e = info.entries[idx];
-        if (e.offset > orig_cursor && !copy_inner_slice(w, src, info.data_start + orig_cursor, e.offset - orig_cursor))
-            return false;
-        auto it = payload_files.find(lower_of(e.name));
-        if (it != payload_files.end()) {
-            FILE* pf = file_io::open_read(it->second.first.string());
-            if (!pf) return false;
-            bool copied = w.write_file_stream(pf, it->second.second);
-            fclose(pf);
-            if (!copied) return false;
-        } else if (e.size > 0 && !copy_inner_slice(w, src, info.data_start + e.offset, e.size)) {
-            return false;
+        if (e.offset > orig_cursor) write_gap(orig_cursor, e.offset - orig_cursor);
+        auto it = payload_bytes.find(lower_of(e.name));
+        if (it != payload_bytes.end()) {
+            w.write(it->second.data(), it->second.size());
+        } else if (e.size > 0) {
+            write_gap(e.offset, e.size);
         }
         orig_cursor = e.offset + e.size;
     }
-    if (tail_gap > 0 && !copy_inner_slice(w, src, info.data_start + orig_cursor, tail_gap)) return false;
+    if (tail_gap > 0) write_gap(orig_cursor, tail_gap);
     return w.finish();
 }
 

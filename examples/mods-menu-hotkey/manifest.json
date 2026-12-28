@@ -1,0 +1,20 @@
+{
+    "id": "hotkey.modsmenu",
+    "name": "Mods Menu Hotkey (F10)",
+    "version": "1.0.0",
+    "description": "Press F10 to open the TTMod Mods menu (works from the main menu / menu states).",
+    "api": 7,
+    "games": [
+        "minecraft-story-mode:s1"
+    ],
+    "runtimes": [
+        "lua"
+    ],
+    "permissions": [
+        "game.lua"
+    ],
+    "entrypoints": {
+        "lua": "main.lua"
+    },
+    "license": "MIT"
+}

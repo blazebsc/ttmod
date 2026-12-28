@@ -29,11 +29,11 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.9** (2026-12-28; deep content generators: voice-gremlin
-  rotates voice entry names in Minecraft101_voice.ttarch2, model-chaos
-  swaps Jesse/Axel prop+skeleton in Minecraft101_data.ttarch2; core
-  ttarch_swap_entries / ttarch_rotate_names + CLI swap/rotate-names;
-  tag push publishes through `.github/workflows/release.yml`),
+- Version **0.17.10** (2026-12-28; prefix/suffix filtered name rotation,
+  faster in-memory archive replace/swap, five more deep generator mods
+  (voice-clone, texture-roulette, pink-out, mesh-clone, char-roulette) and
+  four useful mods (save-backup, screenshot-hotkey, mods-menu-hotkey,
+  session-tracker); tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
   native tests green (43/43), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
@@ -42,6 +42,37 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+
+## 2026-12-28 deep generator pack + useful mods (0.17.10)
+
+- `ttarch_rotate_names` now takes optional prefix/suffix filters (only
+  matching entries rotate); `ttarch_replace_entries` preloads payload files
+  once and writes large TTCZ results stored; `ttarch_swap_entries` reads
+  inner once. CLI `archive rotate-names <archive> <shift> <out> [suffix]`;
+  cli_check covers suffix-filtered rotation. Real Menu_txmesh rotation:
+  168 MB output in 0.8s.
+- Deep content plugin examples (all use the shared `examples/_shared/deep_gen.hpp`;
+  rebuild from the player's own archives into files/archives, no game content):
+  - `voice-clone`: maps every Ep1 voice ID to one FSB5 payload.
+  - `texture-roulette`: rotates `.d3dtx` names in Menu_txmesh.
+  - `pink-out`: replaces every Menu_txmesh `.d3dtx` with one solid-magenta
+    BGRA payload (header borrowed from an existing 128x128 BGRA texture).
+  - `mesh-clone`: maps every Ep1 txmesh `.d3dmesh` to one small mesh payload.
+  - `char-roulette`: rotates `skM1_*.prop` names in Minecraft101_data.
+- Useful mods:
+  - `save-backup` plugin: copies `Documents\Telltale Games\Minecraft - Story Mode`
+    to `<mod>/backups/<timestamp>/` every launch, keeps newest 5.
+    Live headless: "backed up 696 file(s), 261375 bytes".
+  - `screenshot-hotkey` plugin: F12 captures foreground game client area to
+    `<game>/screenshots/screenshot-<ts>.bmp` (GDI BitBlt).
+  - `mods-menu-hotkey` Lua: F10 queues `Menu_Mods()` on a menu state.
+  - `session-tracker` Lua: launches/plays/seconds counters in config,
+    30s timer tick, "Session Stats" Mods-menu button. Live headless:
+    launch #1, config persisted.
+- Live headless with useful mods: 12 scripts ran 0 failed; backups dir
+  created; screenshot watcher armed.
+- Not done from the earlier wishlist: ABI v8/modpack/catalog metadata,
+  D3DTX/PNG converter tool, landb/dlog string editor.
 
 ## 2026-12-28 deep content generators: voice + model swap (0.17.9)
 

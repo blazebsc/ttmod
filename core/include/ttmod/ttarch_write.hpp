@@ -24,8 +24,8 @@ bool ttarch_swap_entries(const std::string& src, const std::filesystem::path& ds
 // each row receives the name of row (i + shift) % n, so game lookups by name
 // resolve to a different payload without moving any bytes. Writer rebuilds
 // the container. False on empty/zero shift or read error.
-bool ttarch_rotate_names(const std::string& src, const std::filesystem::path& dst, const TtarchInfo& info,
-                         size_t shift);
+bool ttarch_rotate_names(const std::string& src, const std::filesystem::path& dst, const TtarchInfo& info, size_t shift,
+                         const std::string& prefix = "", const std::string& suffix = "");
 
 bool ttarch_replace_entries(const std::string& src, const std::filesystem::path& dst, const TtarchInfo& info,
                             const std::map<std::string, std::pair<std::filesystem::path, uint64_t>>& payload_files);

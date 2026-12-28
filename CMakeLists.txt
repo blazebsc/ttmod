@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.9 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.10 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -281,6 +281,13 @@ ttmod_apply_sanitizers(ttmod_framework)
   # the player's own archives via core ttarch reader/writer.
   ttmod_add_example_plugin(voice_gremlin voice-gremlin LINKS miniz ttmod_core)
   ttmod_add_example_plugin(model_chaos model-chaos LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(voice_clone voice-clone LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(texture_roulette texture-roulette LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(pink_out pink-out LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(mesh_clone mesh-clone LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(char_roulette char-roulette LINKS miniz ttmod_core)
+  ttmod_add_example_plugin(save_backup save-backup)
+  ttmod_add_example_plugin(screenshot_hotkey screenshot-hotkey LINKS gdi32)
   # Capability probes (2026-12): mixed-demo (register_api from Lua),
   # chunk-ticker (queue_ui_chunk from a plugin thread).
   ttmod_add_example_plugin(mixed_demo mixed-demo OUTPUT_NAME mixed-demo)

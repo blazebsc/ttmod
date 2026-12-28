@@ -171,6 +171,14 @@ def main():
             assert f.read() != b"keep me verbatim", "notes.txt should now map to a different payload"
         r = run("archive", "rotate-names", arch, "0", rotated)
         assert r.returncode != 0, r.stdout
+        # suffix-filtered rotation: only .d3dmesh names rotate, notes.txt intact
+        r = run("archive", "rotate-names", arch, "1", rotated + ".s", ".d3dmesh")
+        assert r.returncode == 0, r.stdout + r.stderr
+        out5 = os.path.join(root, "s_notes.txt")
+        r = run("archive", "extract", rotated + ".s", "notes.txt", out5)
+        assert r.returncode == 0, r.stdout
+        with open(out5, "rb") as f:
+            assert f.read() == b"keep me verbatim", "filtered rotation touched notes.txt"
 
     print("cli-check: all cases passed")
 

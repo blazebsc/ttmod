@@ -125,7 +125,7 @@ int cmd_archive(int argc, char** argv) {
         return 0;
     }
     if (sub == "rotate-names") {
-        if (argc != 4) return cmd_usage();
+        if (argc != 4 && argc != 5) return cmd_usage();
         auto info = ttmod::ttarch_inspect(argv[1]);
         if (!info.ok()) {
             std::printf("error: %s\n", info.error().message.c_str());
@@ -137,8 +137,9 @@ int cmd_archive(int argc, char** argv) {
             std::printf("error: invalid shift '%s'\n", argv[2]);
             return 1;
         }
+        const std::string suffix = argc == 5 ? argv[4] : "";
         const std::string tmp = std::string(argv[3]) + ".ttmod-tmp";
-        if (!ttmod::ttarch_rotate_names(argv[1], tmp, info.value(), (size_t)shift)) {
+        if (!ttmod::ttarch_rotate_names(argv[1], tmp, info.value(), (size_t)shift, "", suffix)) {
             std::remove(tmp.c_str());
             std::printf("error: archive rotate-names failed (zero shift or unreadable)\n");
             return 1;
