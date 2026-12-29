@@ -16,7 +16,7 @@ env:
 jobs:
   macos-cli:
     name: build macOS CLI
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
