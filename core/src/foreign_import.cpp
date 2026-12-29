@@ -94,7 +94,8 @@ std::string zip_stamp(const fs::path& p) {
     // are implementation-defined (libstdc++ Linux vs mingw epochs/
     // scales differ), which made Wine-side markers never match
     // natively-written ones and triggered perpetual reconversion.
-    auto secs = std::chrono::system_clock::to_time_t(std::chrono::file_clock::to_sys(mtime));
+    auto sys = std::chrono::file_clock::to_sys(mtime);
+    auto secs = std::chrono::duration_cast<std::chrono::seconds>(sys.time_since_epoch()).count();
     return std::to_string(size) + ":" + std::to_string((long long)secs);
 }
 
@@ -200,7 +201,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         }
         bool has_manifest = false;
         bool has_png = false;
-        std::map<std::string, Payload> payloads; // by lowercase basename
+        std::map<std::string, Payload> payloads;         // by lowercase basename
         std::map<std::string, Payload> resdesc_payloads; // _resdesc_50_*.lua by lowercase basename
         std::map<std::string, Payload> loose_payloads;   // .ini / Custom_Cutscenes/** by lowercase path
         uint64_t total_payload = 0;
@@ -208,7 +209,7 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         for (mz_uint i = 0; i < count; ++i) {
             mz_zip_archive_file_stat st;
             if (!mz_zip_reader_file_stat(&zip, i, &st)) continue;
-            std::string name = st.m_filename ? st.m_filename : "";
+            std::string name = st.m_filename;
             if (name.empty() || name.back() == '/') continue;
             size_t slash = name.find_last_of("/\\");
             std::string base = slash == std::string::npos ? name : name.substr(slash + 1);
@@ -217,8 +218,8 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
             if (slash == std::string::npos && lower_of(base) == "manifest.json") has_manifest = true;
             if (ext == ".png") has_png = true;
             std::string lower_base = lower_of(base);
-            bool is_resdesc = ext == ".lua" &&
-                              (lower_base.rfind("_resdesc", 0) == 0 || lower_base.rfind("_rescdesc", 0) == 0);
+            bool is_resdesc =
+                ext == ".lua" && (lower_base.rfind("_resdesc", 0) == 0 || lower_base.rfind("_rescdesc", 0) == 0);
             std::string norm_name = name;
             for (char& c : norm_name)
                 if (c == '\\') c = '/';
@@ -427,12 +428,14 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         manifest += "    \"id\": \"" + json_escape(id) + "\",\n";
         manifest += "    \"name\": \"" + json_escape(stem) + "\",\n";
         manifest += "    \"version\": \"1.0.0\",\n";
-        manifest += "    \"description\": \"Auto-imported from " + json_escape(zip_name) +
-                    " by TTMod: loose payloads swapped into rebuilt archives generated locally " +
-                    "from your game files." +
-                    (resdesc_copied > 0 ? " Resource-set files in resdesc/ install into archives/ at launch (managed; removed when disabled)." : "") +
-                    " Restart the game to load it. The source mod's terms " +
-                    "apply - do not redistribute this conversion.\",\n";
+        manifest +=
+            "    \"description\": \"Auto-imported from " + json_escape(zip_name) +
+            " by TTMod: loose payloads swapped into rebuilt archives generated locally " + "from your game files." +
+            (resdesc_copied > 0
+                 ? " Resource-set files in resdesc/ install into archives/ at launch (managed; removed when disabled)."
+                 : "") +
+            " Restart the game to load it. The source mod's terms " +
+            "apply - do not redistribute this conversion.\",\n";
         manifest += "    \"api\": 1,\n";
         manifest += "    \"games\": [\"minecraft-story-mode:s1\"],\n";
         manifest += "    \"files\": {";
@@ -471,8 +474,8 @@ ForeignImportReport import_foreign_mods(const std::string& mods_dir_s, const std
         if (resdesc_copied > 0)
             line += (rebuilt.empty() ? "" : ", ") + std::to_string(resdesc_copied) + " resdesc file(s)";
         if (loose_copied > 0)
-            line += (rebuilt.empty() && resdesc_copied == 0 ? "" : ", ") + std::to_string(loose_copied) +
-                    " data file(s)";
+            line +=
+                (rebuilt.empty() && resdesc_copied == 0 ? "" : ", ") + std::to_string(loose_copied) + " data file(s)";
         line += ") - restart the game to load it";
         report.log.push_back(line);
         if (hit_payloads.size() < payloads.size()) {
