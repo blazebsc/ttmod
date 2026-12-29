@@ -6,6 +6,8 @@
 - [ ] Win32 cross-build passes (`TTMOD_BUILD_WIN_RUNTIME=ON`)
 - [ ] `tools/verify_win32.sh build-win32` - PE32/i386, exports, system-only imports
 - [ ] `tools/make_release.sh` produces `TTMod-<ver>/` (DLLs + examples + README + LICENSE)
+- [ ] CI adds `ttmod-cli-<ver>-macos-universal` (macOS runner) to release assets
+- [ ] `ttmod android <moddir|mod.zip>` smoke-tested; platform docs current (`docs/user/platforms.md`)
 
 ## Runtime (Wine, real MCSM1)
 - [ ] fresh install: dirs created, game starts, log clean

@@ -29,19 +29,61 @@ awk '/TTMod framework v/{buf=""} {buf=buf $0 "\n"} END{printf "%s",buf}' logs/tt
 
 ## Current state
 
-- Version **0.17.10** (2026-12-28; prefix/suffix filtered name rotation,
-  faster in-memory archive replace/swap, five more deep generator mods
-  (voice-clone, texture-roulette, pink-out, mesh-clone, char-roulette) and
-  four useful mods (save-backup, screenshot-hotkey, mods-menu-hotkey,
-  session-tracker); tag push publishes through `.github/workflows/release.yml`),
+- Version **0.17.11** (2026-12-29; cross-platform packaging — Windows/Linux/
+  macOS/Android, CLI `ttmod android` export with improved shim, macOS universal
+  CLI CI/release asset, platform docs, real-phone Android proof, root-script
+  package fix; tag push publishes through `.github/workflows/release.yml`),
   plugin ABI **v7**,
-  native tests green (43/43), win32 gate green.
+  native tests green (44/44), win32 gate green.
 - Working in the real game: mod discovery, enable/disable, per-mod config,
   resource overrides, in-game Mods menu (list → details → config rows,
   paging, profiles, update check), config-driven label tinting,
   GameBanana/Nexus foreign auto-import (loose + resdesc packages),
   managed resdesc install (BoundBreaker/CE-style mods), skin converter
   (all six appearances verified in-game).
+- Platform matrix: Windows native; Linux via Proton (same Win32 DLLs) +
+  native CLI; macOS universal CLI (CI) and Win32 loader via Wine/CrossOver
+  wrapper; Android patched-bundle `.mod` export (`ttmod android`) proven on
+  real Galaxy S23 Ultra for Lua/config/resource-set mods. See
+  `docs/user/platforms.md`.
+
+## 2026-12-29 cross-platform packaging: Windows/Linux/macOS/Android (0.17.11)
+
+- **`ttmod android <moddir|mod.zip> [--out DIR] [--allow-skip-plugin]`**
+  (C++ CLI, no Python needed): emits patched-loader `.mod` with `mod.json`,
+  `lang/english.json`, `lua/main.lua`, optional `resources/` + generated
+  `_resdesc_50_<Folder>.lua`. Inputs can be unpacked folders or TTMod `.zip`
+  packages (extracted to temp). Native plugins rejected unless
+  `--allow-skip-plugin` (script/resource parts kept); Luau/telltale-lua
+  skipped with warnings.
+- Android shim improvements: manifest config schema defaults seeded into
+  `MCSM.ReadSettings` tables (persisted across launches); `mods.get/list`
+  matches original TTMod ids against Android's sanitized ids; `events`,
+  `scheduler`, `input`, `ui`, `fs`, `game.get/set`, `apis` are in-memory or
+  safe no-ops instead of hard errors (so session-tracker/hello-lua run);
+  `native` still errors if called (and plugins are dropped).
+- **Real device proof** (Galaxy S23 Ultra, Android 17 arm64, patched S1 base
+  APK installed): `HelloLua.mod` + `ConfigShowcase.mod` -> `2 mod(s)
+  installed, 2 script(s) run`, config persisted `{"level":4}` in
+  `Mods/HelloLua/settings.json` and read back `level before=4` next launch;
+  `SessionTracker.mod` loads; resource-only `ResProbe.mod` registered
+  `1 resource description(s)` (3 total). Emulator's empty-`MCSM_MODS` quirk
+  is device-specific and did not occur on the phone.
+- **Fixed `package create` dropping every root Lua entrypoint**: `wanted_top`
+  omitted `main.lua`/`game.lua`/`main.luau` (release example zips shipped only
+  `manifest.json`!). Root `.lua`/`.luau` files now included; test_package
+  covers it. Release `examples/*.zip` regenerated with code.
+- macOS: CI `macos-14` job builds/tests universal CLI
+  (`x86_64;arm64`), release workflow builds/uploads
+  `ttmod-cli-<ver>-macos-universal`; `templates/_shared/ttmodw` selects
+  macOS vs Linux asset; no native S1 macOS runtime (32-bit dead end) — docs
+  route Win32 build through Wine/CrossOver, Linux via Proton.
+- Docs: new `docs/user/platforms.md` (matrix, macOS/Android steps, Android
+  shim subset, honest limits); `install.md`, `README.md`, `offline-tools.md`,
+  `android-patched-bundle.md` updated with vanilla OBB dump findings
+  (Android Lua plain bytecode, d3dtx/d3dmesh format differences, Adreno set).
+- Tests 44/44 (new `cli_android`: structure, resources, zip input, plugin
+  rejection, Lua 5.1+5.2 shim execution with mock MCSM); win32 gate green.
 
 ## 2026-12-28 deep generator pack + useful mods (0.17.10)
 

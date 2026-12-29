@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ttmod VERSION 0.17.10 LANGUAGES C CXX)
+project(ttmod VERSION 0.17.11 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,6 +90,7 @@ add_executable(ttmod
   tools/cli/common.cpp
   tools/cli/cmd_detect.cpp
   tools/cli/cmd_package.cpp
+  tools/cli/cmd_android.cpp
   tools/cli/cmd_inspect.cpp
   tools/cli/cmd_archive.cpp
   tools/cli/cmd_map.cpp
@@ -112,7 +113,7 @@ target_include_directories(ttmod PRIVATE ${CMAKE_CURRENT_BINARY_DIR} third_party
 # CLI links the language libs ONLY for `ttmod check` syntax validation
 # (lua54 load-only compile; luau_compile from luacode.h). No VM runs,
 # no bindings install — core stays VM-free as before.
-target_link_libraries(ttmod PRIVATE ttmod_core lua54 luau)
+target_link_libraries(ttmod PRIVATE ttmod_core lua54 luau miniz)
 ttmod_apply_warnings(ttmod)
 ttmod_apply_sanitizers(ttmod)
 
@@ -211,6 +212,8 @@ if(PYTHON3_BIN)
   set_tests_properties(menuadd_wrap PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   add_test(NAME cli_check COMMAND ${PYTHON3_BIN} ${CMAKE_SOURCE_DIR}/tests/cli/test_cli_check.py $<TARGET_FILE:ttmod>)
   set_tests_properties(cli_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  add_test(NAME cli_android COMMAND ${PYTHON3_BIN} ${CMAKE_SOURCE_DIR}/tests/cli/test_cli_android.py $<TARGET_FILE:ttmod>)
+  set_tests_properties(cli_android PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
 
 # Fuzz targets (Stage I): Clang + libFuzzer only, never default builds.

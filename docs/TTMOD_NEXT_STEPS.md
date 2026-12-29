@@ -57,7 +57,7 @@ Native plugin ABI                         formalized, v7 (native-abi.md)
 Cross-runtime bridge                     shipped (register_api / queue_ui_chunk)
 ```
 
-Current version: **0.17.10**, plugin ABI **v7**, native tests 43/43.
+Current version: **0.17.11**, plugin ABI **v7**, native tests 44/44.
 History below this line is the pre-ship roadmap, kept for evidence.
 
 ## 2. Priority System

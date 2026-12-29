@@ -81,6 +81,27 @@ jobs:
             build-win32/ttmod_framework.dll
           if-no-files-found: error
 
+  macos-cli:
+    name: macOS CLI (universal)
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure + build
+        run: |
+          cmake -S . -B build-macos -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+          cmake --build build-macos -j 4
+      - name: Native tests (Lua 5.1/5.2 harness not on stock runner)
+        run: |
+          ctest --test-dir build-macos --output-on-failure \
+            -E '^(lua_dis|modmenu_config|menumods_chunk|menumods_ui|menuadd_wrap)$'
+      - name: Smoke test CLI
+        run: |
+          ./build-macos/ttmod new smoke.mod "$RUNNER_TEMP/smoke" --kind lua
+          ./build-macos/ttmod check "$RUNNER_TEMP/smoke"
+          file build-macos/ttmod
+
   sanitize:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04

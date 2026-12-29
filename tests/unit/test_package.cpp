@@ -31,6 +31,7 @@ void setup_src() {
           "{\"id\":\"pkg.test\",\"version\":\"1.0.0\",\"api\":1,\"files\":{\"a.txt\":\"files/a.txt\"}}");
     wfile(std::string(kDir) + "/src/files/a.txt", "hello mod");
     wfile(std::string(kDir) + "/src/plugins/p.dll", "MZfakelib");
+    wfile(std::string(kDir) + "/src/main.lua", "-- root entrypoint");
     wfile(std::string(kDir) + "/src/.git/evil", "x");
     wfile(std::string(kDir) + "/src/build/tmp.o", "x");
 }
@@ -153,7 +154,7 @@ int main() {
     auto insp = ttmod::inspect_package(p1);
     assert(insp.ok());
     auto v = insp.value();
-    assert(v.files.size() == 2); // files/a.txt + plugins/p.dll (.git/build out)
+    assert(v.files.size() == 3); // files/a.txt + plugins/p.dll + main.lua (.git/build out)
     assert(!v.manifest_text.empty());
 
     // Deterministic bytes

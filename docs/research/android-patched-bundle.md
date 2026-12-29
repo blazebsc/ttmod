@@ -192,6 +192,58 @@ instead of wrapping in a `.mod` ttarch2. Native `.so` mods are
 gated by the same empty env handoff (Pillarbox counted by Java,
 never loaded on this emulator).
 
+## Vanilla OBB resource dump (downloaded zip inspected 2026-12-29)
+
+`MCSM Episode 1 - Android-20261229T021508Z-1-001.zip` (1.3 GB) is not an APK:
+`readme.docx` + four nested zips of extracted **vanilla** Episode 1 OBB
+contents, two GPU variants only:
+
+- `androidGPU1-*` = Mali (build 10129 main / 10135 patch), 111 + 34 files
+  (71 + 19 `.ttarch2`, 40 + 15 plaintext `_resdesc` Lua).
+- `androidGPU3-*` = Adreno (30129 / 30135), same counts. Adreno is the new
+  set; the Mali sizes match the vanilla S1 `.apks` base `res2` OBBs.
+- No APK/loader libs, no episodes 2–8, no Tegra/PowerVR, vanilla small patch
+  (not the patched 65 MB patch OBB).
+
+Useful properties verified with TTMod's own tools (`ttmod inspect/archive`
+reads every sampled archive; stored TTCN prints the magic warning but works):
+
+- Android `.lua` archive entries are **plain Lua 5.2 bytecode** (`\x1bLuaR`),
+  not PC's encrypted `\x1bLEn`; `tools/lua52_dis.py` disassembles them
+  directly. Engine Lua has 38 scripts (`PurchaseManager.lua` differs from PC);
+  `Menu_Store.lua` / `Menu_DLC.lua` live in Android menu data archives.
+- `.d3dtx` header format field at `0x6c` is `7` on Android (PC `2`); Android
+  Ep1 `Minecraft101_txmesh` has 5658 entries vs PC 5630 (`resize_*` textures);
+  101 textures differ between Mali and Adreno (e.g. `2,097,450` vs
+  `1,048,874` bytes).
+- `.d3dmesh` differs too (MSV5 header version 15 vs PC 13; sample 4535 vs
+  4475 bytes). Good corpus for an Android-native texture/mesh converter.
+
+## TTMod `android` export + real-device proof (2026-12-29)
+
+`ttmod android <moddir|mod.zip> [--out DIR] [--allow-skip-plugin]` replaces
+the standalone Python converter for practical use: same `.mod` layout,
+generated / seeded config defaults from manifest schema, sanitized-id
+matching for `ttmod.mods.get`/`list`, soft no-op shims for input/ui/scheduler/
+events/fs/game-KV on Android, and native-plugin rejection unless skipped.
+
+**Real phone (Galaxy S23 Ultra, Android 17 arm64):** installed patched S1
+`base.apk` only (first launch extracted `main.10129` 777 MB + `patch.10135`
+65.6 MB OBBs from `assets/res2`; a `DeprecatedTargetSdkVersionDialog` needs
+OK), pushed exported `HelloLua.mod` + `ConfigShowcase.mod` into
+`/sdcard/Android/data/com.telltalegames.minecraft100/files/Mods/`, restarted:
+
+- loader unzipped both, logged `2 installed`, `2 script(s) run`;
+  `ttmod.log.info` lines reached logcat under `BinaryPatcherMCSM`;
+  config persisted in `Mods/HelloLua/settings.json` (`{"level":4}`) across a
+  second launch (`level before=4`).
+- `SessionTracker.mod` loaded (events/scheduler/ui shims no-op safely).
+- `ResProbe.mod` (resource-only, `resources/ProbeA.ttarch2` + generated
+  resdesc) registered: `Android Resource Probe ... (1 resource description(s))`
+  and total `3 resource description(s) registered`.
+- Unlike the emulator, `MCSM_MODS` handoff works on this real device; the
+  earlier empty-env blocker is emulator-specific.
+
 ## Implications for TTMod-side work
 
 - The Android `.mod` format (`ttmod_to_android.py` output) matches

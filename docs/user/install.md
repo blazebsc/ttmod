@@ -5,7 +5,9 @@
   Only the builds in `docs/games/mcsm1-support.md` are tested - other builds
   safely idle with a log message instead of loading mods (the game still
   plays normally; you just get no mods).
-- Windows, or Linux via Steam Proton (Wine 8+).
+- Windows, or Linux via Steam Proton (Wine 8+), or macOS via a Wine-based
+  wrapper capable of running the 32-bit PC build. Android uses the patched
+  bundle's loader + `ttmod android` export; see [platforms.md](platforms.md).
 
 ## 2. Install the framework (once)
 
@@ -69,6 +71,11 @@ No Mods button? See [Troubleshooting](troubleshooting.md) (DLLs in a
 subfolder and the missing Proton launch option cover almost every
 case). The log agrees: `logs/ttmod.log` starts with
 `TTMod framework v…` + `Profile: mcsm1_pc_x86 status=supported`.
+
+**Other platforms:** Linux = Proton, macOS = Wine/CrossOver wrapper around
+the same DLLs (native macOS S1 is 32-bit only), Android = export a `.mod`
+with `ttmod android` for the patched bundle. Full details:
+[platforms.md](platforms.md).
 
 ## 4. Install a mod
 Drop a `.zip` file (or an unpacked mod folder with `manifest.json`) into

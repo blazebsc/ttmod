@@ -158,9 +158,12 @@ TTMod $VER - native modding framework for Minecraft: Story Mode (Season 1).
 INSTALL
 1. Copy dinput8.dll and ttmod_framework.dll next to MinecraftStoryMode.exe
    (Steam: right-click game -> Manage -> Browse local files).
-   Proton/Linux also needs this Steam launch option:
+   Proton/Linux (and Wine-based macOS setups) also needs this launch option:
      WINEDLLOVERRIDES="dinput8.dll=n,b" %command%
    (append it; don't replace existing options. Native Windows: don't add it.)
+   Android: use the patched bundle's loader and export mods with
+     ttmod android <moddir|mod.zip> --out dist-android
+   Platforms guide: docs/user/platforms.md
 2. Launch the game once (creates mods/, config/, logs/). The Mods button
    on the main menu confirms TTMod is active.
 3. Drop .zip files from examples/ (or your own) into mods/.

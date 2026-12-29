@@ -6,6 +6,7 @@
 manifest.json          # required at root, package_format 1 (default)
 files/...              # resource overrides (game-path -> payload)
 plugins/<name>.dll     # optional native code (manifest "plugin" to use it)
+main.lua / *.lua       # root entrypoints (also main.luau / *.luau)
 scripts/ assets/ docs/ # allowed; .git/build/logs/cache/dotfiles excluded
 ```
 Package creation is deterministic (sorted entries, fixed timestamp/level;

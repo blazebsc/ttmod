@@ -38,3 +38,6 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build
 
 Windows cross-build + Wine validation: `docs/development/cross-compiling-windows.md`,
 `docs/testing/mcsm1-wine.md`.
+
+Platforms (Windows, Linux/Proton, macOS/Wine, Android patched bundle):
+`docs/user/platforms.md`. Android export: `ttmod android <moddir|mod.zip> --out DIR`.

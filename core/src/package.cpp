@@ -285,7 +285,12 @@ static bool wanted_top(const std::string& top) {
     for (auto* w : {"manifest.json", "plugin.dll", "files", "plugins", "scripts", "assets", "docs", "README.md",
                     "README.txt", "LICENSE", "LICENSE.txt"})
         if (top == w) return true;
-    return false;
+    // Root-level Lua/Luau entrypoints (main.lua, game.lua, custom names).
+    const auto lua = [&](const char* ext) {
+        size_t n = std::strlen(ext);
+        return top.size() > n && top.compare(top.size() - n, n, ext) == 0;
+    };
+    return lua(".lua") || lua(".luau");
 }
 
 Result<void> create_package(const std::string& src_dir, const std::string& out_path) {

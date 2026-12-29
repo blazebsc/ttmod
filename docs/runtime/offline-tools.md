@@ -36,6 +36,14 @@ never modifies the input archive or game files.
 Dev/advanced CLI (normal users never need it): create/validate/info packages,
 detect exes, list/info/enable/disable mods (state file edits).
 
+## `ttmod android <moddir|mod.zip> [--out DIR] [--allow-skip-plugin]`
+Exports a TTMod Lua/resource mod as an Android patched-loader `.mod`:
+`mod.json` + `lang/english.json` + `lua/main.lua` (with a `ttmod.*`→`MCSM.*`
+shim, manifest config defaults seeded, soft no-ops for unsupported APIs) and
+optional `resources/` + generated `_resdesc_50_<Folder>.lua`. Native plugins
+are rejected unless `--allow-skip-plugin`. Platform details and real-device
+proof: `docs/user/platforms.md`, `docs/research/android-patched-bundle.md`.
+
 ## Policy
 Offline tools never modify game files; extraction targets are explicit;
 no RE claims beyond demonstrated parsing (see test_offline).

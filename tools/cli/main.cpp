@@ -15,11 +15,13 @@
 #include "commands.hpp"
 
 int cmd_usage() {
-    std::puts("usage: ttmod <detect|package|inspect|archive|map|mods|new|check|dev|log> ...\n"
+    std::puts("usage: ttmod <detect|package|android|inspect|archive|map|mods|new|check|dev|log> ...\n"
               "  detect <exe>\n"
               "  package create <moddir> <out.zip>\n"
               "  package validate <file>\n"
               "  package info <file>\n"
+              "  android <moddir|mod.zip> [--out DIR] [--allow-skip-plugin]\n"
+              "      export a Lua/resource mod as an Android patched-loader .mod\n"
               "  inspect <file.ttarch2>\n"
               "  archive list <file.ttarch2>\n"
               "  archive extract <file.ttarch2> <entry> <out>\n"
@@ -40,6 +42,7 @@ int main(int argc, char** argv) {
     std::string cmd = argv[1];
     if (cmd == "detect") return cmd_detect(argc - 2, argv + 2);
     if (cmd == "package") return cmd_package(argc - 2, argv + 2);
+    if (cmd == "android") return cmd_android(argc - 2, argv + 2);
     if (cmd == "inspect") return cmd_inspect(argc - 2, argv + 2);
     if (cmd == "archive") return cmd_archive(argc - 2, argv + 2);
     if (cmd == "map") return cmd_map(argc - 2, argv + 2);

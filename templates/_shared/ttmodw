@@ -10,7 +10,15 @@ done
 if [ -z "$BIN" ]; then
   DEST="$HOME/.cache/ttmod/$VER"
   mkdir -p "$DEST"
-  URL="https://github.com/blazebsc/ttmod/releases/download/v$VER/ttmod-cli-$VER-linux-x64"
+  case "$(uname -s 2>/dev/null)" in
+    Darwin) ASSET="ttmod-cli-$VER-macos-universal" ;;
+    Linux) ASSET="ttmod-cli-$VER-linux-x64" ;;
+    *)
+      echo "ttmodw: unsupported OS for auto-download; fetch a CLI from https://github.com/blazebsc/ttmod/releases/tag/v$VER and set TTMOD_CLI" >&2
+      exit 1
+      ;;
+  esac
+  URL="https://github.com/blazebsc/ttmod/releases/download/v$VER/$ASSET"
   curl -fsSL "$URL" -o "$DEST/ttmod" || wget -q "$URL" -O "$DEST/ttmod"
   chmod +x "$DEST/ttmod"
   BIN="$DEST/ttmod"

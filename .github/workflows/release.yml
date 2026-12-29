@@ -14,8 +14,27 @@ env:
   DEBIAN_FRONTEND: noninteractive
 
 jobs:
+  macos-cli:
+    name: build macOS CLI
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build universal CLI
+        run: |
+          cmake -S . -B build-macos -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+          cmake --build build-macos --target ttmod -j 4
+      - name: Upload macOS CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-cli
+          path: build-macos/ttmod
+          if-no-files-found: error
+
   release:
     name: build + publish release
+    needs: macos-cli
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -40,8 +59,18 @@ jobs:
           VER=$(sed -n 's/^project(ttmod VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
           test -n "$VER" || { echo "cannot read project version"; exit 1; }
           test "$GITHUB_REF_NAME" = "v$VER" || { echo "tag $GITHUB_REF_NAME != project version $VER"; exit 1; }
+      - name: Download macOS CLI
+        uses: actions/download-artifact@v7
+        with:
+          name: macos-cli
+          path: macos-cli
       - name: Build release artifacts
         run: sh tools/make_release.sh
+      - name: Add macOS CLI to release
+        run: |
+          VER=$(sed -n 's/^project(ttmod VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
+          cp macos-cli/ttmod "release/TTMod-$VER/ttmod-cli-$VER-macos-universal"
+          chmod +x "release/TTMod-$VER/ttmod-cli-$VER-macos-universal"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,6 +81,7 @@ jobs:
             "release/TTMod-$VER-win32.tar.gz"
             "release/TTMod-$VER/ttmod-cli-$VER-linux-x64"
             "release/TTMod-$VER/ttmod-cli-$VER-windows-x86.exe"
+            "release/TTMod-$VER/ttmod-cli-$VER-macos-universal"
             "release/TTMod-$VER/ttmod-templates-$VER.zip"
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

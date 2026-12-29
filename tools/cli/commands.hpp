@@ -4,6 +4,7 @@
 int cmd_usage();
 int cmd_detect(int argc, char** argv);
 int cmd_package(int argc, char** argv);
+int cmd_android(int argc, char** argv);
 int cmd_inspect(int argc, char** argv);
 int cmd_archive(int argc, char** argv);
 int cmd_map(int argc, char** argv);
